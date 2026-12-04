@@ -23,7 +23,8 @@ function hasPendingChanges(uid){return pendingFor(uid).length>0||Boolean(pending
 // Données V1 et V2 : jamais « Enregistré sur ton compte » tant que l'une des deux attend un envoi.
 function anyPending(uid){return hasPendingChanges(uid)||Boolean(v2Pending())}
 function v2Pending(){try{return V2?.pending()||0}catch{return 0}}
-function clearPrivateCache(uid){if(!uid)return;try{localStorage.removeItem(accountCacheKey(uid));localStorage.removeItem(SESSION_PREFIX+uid);localStorage.removeItem('steroid-rest-v2:'+uid);for(const k of ['nolsprog-v2-reminders:','nolsprog-v2-cycle:','nolsprog-v2-history:','nolsprog-v2-ui:','nolsprog-v2-outbox:','steroid-v2-workout:','steroid-v2-queue:'])localStorage.removeItem(k+uid)}catch{}}
+function v2Refused(){try{return V2?.refused?.()||0}catch{return 0}}
+function clearPrivateCache(uid){if(!uid)return;try{localStorage.removeItem(accountCacheKey(uid));localStorage.removeItem(SESSION_PREFIX+uid);localStorage.removeItem('steroid-rest-v2:'+uid);for(const k of ['nolsprog-v2-reminders:','nolsprog-v2-cycle:','nolsprog-v2-history:','nolsprog-v2-ui:','nolsprog-v2-outbox:','nolsprog-v2-refused:','steroid-v2-workout:','steroid-v2-queue:'])localStorage.removeItem(k+uid)}catch{}}
 
 const setKey=r=>[r.user_id,r.week_number,r.day_index,r.exercise_id,r.set_number].join('|');
 function persistPending(uid){if(!uid)return;try{const rows=[...pendingSets.values()].filter(r=>r.user_id===uid);if(rows.length)localStorage.setItem(pendingKey(uid),JSON.stringify(rows));else localStorage.removeItem(pendingKey(uid))}catch(e){console.warn('Sauvegarde des séries en attente impossible',e)}}
@@ -212,14 +213,19 @@ const navIcons={
 };
 const buttonNav=(tab,label)=>'<button type="button" class="'+(S.tab===tab?'active':'')+(tab==='today'?' tab-main':'')+'" data-action="tab" data-tab="'+tab+'" aria-current="'+(S.tab===tab?'page':'false')+'"><span class="tabicon">'+navIcons[tab]+'</span><span class="tab-label">'+label+'</span></button>';
 
+// Trois états distincts : refusé par le serveur, en attente d'envoi, enregistré sur le compte.
+function syncText(uid){const r=v2Refused();if(r)return r+(r>1?' modifications refusées par le serveur, gardées sur cet appareil':' modification refusée par le serveur, gardée sur cet appareil');return anyPending(uid)?'Sauvegardé sur cet appareil · synchronisation en attente':'Enregistré sur ton compte'}
+function refusedActions(){return v2Refused()?'<span class="v2-refused-actions" id="sync-refused"><button type="button" class="v2-btn v2-btn--ghost" data-action="v2-refused-retry">Réessayer l’envoi</button><button type="button" class="v2-btn v2-btn--ghost" data-action="v2-refused-drop">Ignorer</button></span>':''}
 function syncStatusUI(){
  if(!A.session)return '';
- return '<span class="sync-state'+(anyPending(A.session.user.id)?' is-pending':'')+'" id="sync-state" role="status">'+(anyPending(A.session.user.id)?'Sauvegardé sur cet appareil · synchronisation en attente':'Enregistré sur ton compte')+'</span>';
+ const uid=A.session.user.id,warn=anyPending(uid)||v2Refused()>0;
+ return '<span class="sync-state'+(warn?' is-pending':'')+'" id="sync-state" role="status">'+syncText(uid)+'</span>'+refusedActions();
 }
 function updateSyncStatus(){
  const el=document.getElementById('sync-state');if(!el||!A.session)return;
- const pending=anyPending(A.session.user.id);el.classList.toggle('is-pending',pending);
- el.textContent=pending?'Sauvegardé sur cet appareil · synchronisation en attente':'Enregistré sur ton compte';
+ const uid=A.session.user.id;el.classList.toggle('is-pending',anyPending(uid)||v2Refused()>0);
+ el.textContent=syncText(uid);
+ const box=document.getElementById('sync-refused');if(Boolean(box)!==(v2Refused()>0))el.insertAdjacentHTML('afterend',refusedActions()),box?.remove();
 }
 
 

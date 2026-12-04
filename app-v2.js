@@ -13,11 +13,12 @@ function create(ctx){
  const {storage,api,userId,now=()=>Date.now(),uuid=()=>G().crypto.randomUUID(),render=()=>{},notice=()=>{},confirm=async()=>false}=ctx;
  const C=G().SteroidCycle,H=G().SteroidHistory,Rv=G().SteroidReview,UI=G().SteroidUI,Planner=G().SteroidPlanner,Cat=G().SteroidCatalogue;
  const owner=userId||'guest';
- const K={cycle:'nolsprog-v2-cycle:'+owner,history:'nolsprog-v2-history:'+owner,ui:'nolsprog-v2-ui:'+owner,outbox:'nolsprog-v2-outbox:'+owner,deload:'nolsprog-v2-deload:'+owner,proposal:'nolsprog-v2-proposal:'+owner,guide:'nolsprog-v2-guide:'+owner};
+ const K={cycle:'nolsprog-v2-cycle:'+owner,history:'nolsprog-v2-history:'+owner,ui:'nolsprog-v2-ui:'+owner,outbox:'nolsprog-v2-outbox:'+owner,refused:'nolsprog-v2-refused:'+owner,deload:'nolsprog-v2-deload:'+owner,proposal:'nolsprog-v2-proposal:'+owner,guide:'nolsprog-v2-guide:'+owner};
  const read=(k,d)=>{try{const v=JSON.parse(storage.getItem(k)||'null');return v??d}catch{return d}};
  const write=(k,v)=>{try{storage.setItem(k,JSON.stringify(v))}catch{notice('Espace de stockage plein sur ce téléphone.',true)}};
  const S={cardioLogs:[],cycle:null,workouts:[],setLogs:[],userExercises:[],store:null,view:'home',index:0,sheet:null,rest:null,summary:null,metric:'weight',selected:null,tab:'exercises',open:null,truncated:false,advice:null,proposal:null,nextAnswers:null,picking:null,query:'',creating:false,building:false};
  let ui=read(K.ui,{lastAction:null,rest:null,view:'home',index:0});
+ let refusedList=read(K.refused,[]); // modifications refusées par le serveur : gardées, affichées, à réessayer ou ignorer
  let outbox=read(K.outbox,[]); // lignes de programme à envoyer (cycles, séances, exercices prévus, exercices perso)
  let flushTimer=null,flushing=null;
  // Guide de la première série : 0 = rien, 1 à 3 = étape. Montré une seule fois, et seulement à qui n'a encore rien validé (en démo : à chaque démo, malgré l'historique fictif).
@@ -69,13 +70,31 @@ function create(ctx){
     // Un autre appareil a déjà un cycle actif : on abandonne le nôtre et on reprend celui du serveur.
     if(table==='cycles'&&err.code==='23505'&&S.cycle&&items.some(x=>x.row.id===S.cycle.id)){await adoptServerCycle();return true}
     // Refus définitif : ligne par ligne, les refusées sont écartées et signalées, jamais de blocage.
-    for(const [i,x] of items.entries()){try{await api.upsert(table,[rows[i]])}catch(e){if(!isRejection(e))throw e;outbox=outbox.filter(y=>y!==x);write(K.outbox,outbox);rejected(table,e)}}
+    for(const [i,x] of items.entries()){try{await api.upsert(table,[rows[i]])}catch(e){if(!isRejection(e))throw e;outbox=outbox.filter(y=>y!==x);write(K.outbox,outbox);rejected(table,e,rows[i])}}
    }
    outbox=outbox.filter(x=>!items.includes(x));write(K.outbox,outbox);
   }
   return true;
  }
- function rejected(table,err){notice('Une modification ('+(LABEL[table]||table)+') a été refusée par le serveur et n’a pas été enregistrée : '+err.message,true)}
+ // Une ligne refusée n'est jamais perdue en silence : elle reste sur l'appareil et l'état d'envoi la signale.
+ const keyOf=(table,row)=>table+'|'+(row?.id??row?.key??JSON.stringify(row));
+ function rejected(table,err,row){
+  if(row){const k=keyOf(table,row);refusedList=refusedList.filter(x=>keyOf(x.table,x.row)!==k);refusedList.push({table,row,message:String(err?.message||'').slice(0,200),at:now()});write(K.refused,refusedList)}
+  notice('Une modification ('+(LABEL[table]||table)+') a été refusée par le serveur. Elle reste sur ce téléphone : tu peux réessayer de l’envoyer.',true);
+ }
+ const RETRY_ORDER=['cycles','user_exercises','cycle_sessions','cycle_exercises','cycle_cardio','workouts','workout_exercises','workout_set_logs','cardio_logs'];
+ async function retryRefused(){
+  if(!api||!userId||!refusedList.length)return;
+  const todo=[...refusedList].sort((a,b)=>RETRY_ORDER.indexOf(a.table)-RETRY_ORDER.indexOf(b.table));let sent=0;
+  for(const x of todo){
+   try{await api.upsert(x.table,[x.row]);refusedList=refusedList.filter(y=>y!==x);sent++}
+   catch(e){if(!isRejection(e)){notice('Pas de connexion au serveur : réessaie plus tard.',true);break}x.message=String(e?.message||'').slice(0,200)}
+   write(K.refused,refusedList);
+  }
+  write(K.refused,refusedList);
+  notice(refusedList.length?plural(refusedList.length,'modification toujours refusée','modifications toujours refusées')+'.':(sent?'Tout est envoyé.':''),refusedList.length>0);
+ }
+ const plural=(n,one,many)=>n+' '+(n>1?many:one);
  const LABEL={cycles:'programme',cycle_sessions:'séance prévue',cycle_exercises:'exercice prévu',user_exercises:'exercice perso',workouts:'séance',workout_exercises:'exercice de séance',workout_set_logs:'série'};
  async function adoptServerCycle(){
   const mine=S.cycle,ids=new Set([mine.id,...mine.sessions.map(x=>x.id),...mine.sessions.flatMap(x=>x.exercises.map(e=>e.id)),...(mine.cardio||[]).map(c=>c.id)]);
@@ -121,7 +140,7 @@ function create(ctx){
  let fresh=Promise.resolve(),loadFailed=false;
  // Cache de l'appareil d'abord (jamais d'attente sur un réseau muet), puis rafraîchissement depuis Supabase.
  async function init(){
-  S.store=G().SteroidWorkout.createWorkoutStore({storage,api:remote,userId:owner,now,uuid,onReject:(t,row,err)=>rejected(t,err)});
+  S.store=G().SteroidWorkout.createWorkoutStore({storage,api:remote,userId:owner,now,uuid,onReject:(t,row,err)=>rejected(t,err,row)});
   const local=read(K.history,null);
   if(local){S.workouts=local.workouts||[];S.setLogs=local.setLogs||[];S.truncated=Boolean(local.truncated)||S.setLogs.length>=5000||S.workouts.length>=500;S.userExercises=local.userExercises||[];S.cardioLogs=local.cardioLogs||[]}
   S.cycle=read(K.cycle,null);S.proposal=read(K.proposal,null);
@@ -298,7 +317,7 @@ function create(ctx){
  function todayHTML(){
   if(!S.cycle)return UI.home({next:null,cycle:null,building:S.building,retry:loadFailed});
   const cardioSheet=cardioSheetHTML();
-  if(S.view==='summary'&&S.summary)return UI.summary({compare:S.summaryCmp||[],streak:S.summaryStreak||0,records:H.newRecords(S.summary.id,S.setLogs,W(),{truncated:S.truncated}),workout:S.summary,pending:pending(),local:!(api&&userId),userExercises:S.userExercises})+cardioSheet;
+  if(S.view==='summary'&&S.summary)return UI.summary({compare:S.summaryCmp||[],streak:S.summaryStreak||0,records:H.newRecords(S.summary.id,S.setLogs,W(),{truncated:S.truncated}),workout:S.summary,pending:pending(),refused:api&&userId?refusedList.filter(x=>x.row?.workout_id===S.summary.id||x.row?.id===S.summary.id).length:0,local:!(api&&userId),userExercises:S.userExercises})+cardioSheet;
   if(S.view==='review')return UI.review({review:Rv.review(S.cycle,W(),S.setLogs,S.userExercises,now()),userExercises:S.userExercises});
   if(S.view==='next')return UI.nextForm({answers:S.nextAnswers||nextDefaults(),weeks:S.nextWeeks||S.cycle.weeks||6,methods:G().NolsEngine.methods,recommendation:reviewNow().recommendation});
   if(S.view==='proposal'&&S.proposal)return UI.proposal({cycle:S.proposal,userExercises:S.userExercises,methods:G().NolsEngine.methods});
@@ -395,6 +414,11 @@ function create(ctx){
  async function handle(action,d={}){
   const w=current();
   switch(action){
+   case 'v2-refused-retry':await retryRefused();break;
+   case 'v2-refused-drop':
+    if(!refusedList.length)break;
+    if(!await confirm(plural(refusedList.length,'modification refusée','modifications refusées')+' : elles ne seront pas envoyées sur ton compte et ne seront plus signalées. Elles restent sur ce téléphone.',{title:'Ignorer les modifications refusées ?',ok:'Ignorer',cancel:'Garder'}))break;
+    refusedList=[];write(K.refused,refusedList);break;
    case 'v2-build':S.building=true;render();if(api&&userId){fresh=refresh();await fresh}else{build();persistLocal()}S.building=false;break;
    case 'v2-start':case 'v2-pick-session':startSession(d.session);break;
    case 'v2-choose':S.sheet={type:'recap',session:Planner.nextSession(S.cycle,W(),now())?.session.id,choosing:true};break;
@@ -656,7 +680,7 @@ function create(ctx){
  // Déconnexion : le téléphone cesse de recevoir les rappels de ce compte (au mieux, sans bloquer).
  async function remindersOff(){try{if(Rem?.state().enabled)await Rem.disable()}catch{}}
  return {pickerResultsHTML:()=>UI.pickerResults({query:S.query,results:S.picking?searchResults():[]}),hasDraft:()=>Boolean(S.edit),saveDraft:()=>{saveDraft();render()},cancelDraft:()=>{cancelDraft();render()},remindersOff,proposeNext,saveCardio,addCardioPlan,init,rebuild,whenFresh:()=>fresh,ready:()=>Boolean(S.cycle),todayHTML,statsHTML,programmeHTML,handle,input,change,tick,createExercise,flushNow,pending,
-  inSession:()=>Boolean(current())&&S.view==='session',busy:()=>Boolean(current())||pending()>0,state:()=>S};
+  inSession:()=>Boolean(current())&&S.view==='session',busy:()=>Boolean(current())||pending()>0,refused:()=>(api&&userId?refusedList.length:0),state:()=>S};
 }
 return {create};
 });
