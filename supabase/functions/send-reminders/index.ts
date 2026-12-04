@@ -10,9 +10,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { isDue, localDate } from "./schedule.js";
 
-const ORIGIN = "https://nolabernard.github.io";
-const cors = { "Access-Control-Allow-Origin": ORIGIN, "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+// Site web et applications natives (Capacitor : capacitor://localhost sur iOS, https://localhost sur Android).
+const ORIGINS = ["https://nolabernard.github.io", "capacitor://localhost", "https://localhost"];
+const corsFor = (origin: string | null): Record<string, string> => ({ "Access-Control-Allow-Origin": ORIGINS.includes(origin ?? "") ? origin! : ORIGINS[0], "Vary": "Origin", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" });
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
 async function config(key: string): Promise<string | null> {
@@ -128,8 +129,8 @@ function validSub(s: Record<string, unknown>) {
   } catch { return null; }
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+async function handle(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response(null);
   try {
     const url = new URL(req.url);
     if (req.method === "GET" && url.searchParams.has("vapid")) return json({ publicKey: await vapid() });
@@ -177,4 +178,11 @@ Deno.serve(async (req) => {
     console.error(e);
     return json({ error: "Erreur interne." }, 500);
   }
+}
+
+// Les en-têtes CORS ne dépendent que de l'origine de la requête (liste blanche).
+Deno.serve(async (req) => {
+  const res = await handle(req);
+  for (const [k, v] of Object.entries(corsFor(req.headers.get("origin")))) res.headers.set(k, v);
+  return res;
 });
