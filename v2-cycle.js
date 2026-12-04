@@ -230,5 +230,5 @@ async function loadCycle(api,userId){
  return {cycle:{...cy,user_exercises:userExercises||[],sessions:list,cardio:cardio||[]},truncated,workouts:done,setLogs,userExercises:userExercises||[],cardioLogs:cardioLogs||[]};
 }
 
-return {deload,deloadSets,warmup,rhythm,nextTrainingDay,weekStart,localDate,cardioWeek,cardioProgress,fromEngine,fromLegacyPlan,toRows,lastPerformance,progress,cycleProgress,cycleStatus,countable,weekView,loadCycle,nameOf,parseReps};
+return {finishSession,deload,deloadSets,warmup,rhythm,nextTrainingDay,weekStart,localDate,cardioWeek,cardioProgress,fromEngine,fromLegacyPlan,toRows,lastPerformance,progress,cycleProgress,cycleStatus,countable,weekView,loadCycle,nameOf,parseReps};
 });

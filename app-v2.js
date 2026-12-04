@@ -178,6 +178,8 @@ function create(ctx){
     }
    }
    if(loaded.cycle&&!localActive){
+    // Séances et exercices prévus modifiés sur l'appareil et pas encore envoyés : réappliqués sur la version du serveur.
+    if(S.cycle?.id===loaded.cycle.id)overlayPending(loaded.cycle);
     // Cardio prévu modifié sur l'appareil et pas encore envoyé : on le réapplique sur la version du serveur.
     if(S.cycle?.id===loaded.cycle.id){
      const gone=new Set(outbox.filter(x=>x.table==='cycle_cardio'&&x.op==='delete').map(x=>x.id));
@@ -195,6 +197,16 @@ function create(ctx){
   if(S.cycle?.user_exercises?.length)S.userExercises=mergeByKey(S.userExercises,S.cycle.user_exercises);
   if(S.cycle)persistLocal();
   flushNow();
+ }
+ function overlayPending(cy){
+  const up=t=>new Set(outbox.filter(x=>x.table===t&&!x.op).map(x=>x.row.id)),del=t=>new Set(outbox.filter(x=>x.table===t&&x.op==='delete').map(x=>x.id));
+  const upS=up('cycle_sessions'),upE=up('cycle_exercises'),delS=del('cycle_sessions'),delE=del('cycle_exercises');
+  if(!upS.size&&!upE.size&&!delS.size&&!delE.size)return;
+  const localS=new Map((S.cycle.sessions||[]).map(x=>[x.id,x])),localE=(S.cycle.sessions||[]).flatMap(x=>x.exercises.map(e=>({...e,cycle_session_id:e.cycle_session_id||x.id})));
+  let sessions=(cy.sessions||[]).filter(x=>!delS.has(x.id)).map(x=>upS.has(x.id)&&localS.has(x.id)?{...localS.get(x.id),exercises:x.exercises}:x);
+  for(const id of upS)if(!sessions.some(x=>x.id===id)&&localS.has(id))sessions.push({...localS.get(id),exercises:[]});
+  sessions=sessions.map(x=>({...x,exercises:[...x.exercises.filter(e=>!delE.has(e.id)&&!upE.has(e.id)),...localE.filter(e=>upE.has(e.id)&&e.cycle_session_id===x.id)]}));
+  cy.sessions=sessions.sort((a,b)=>a.position-b.position).map(x=>C.finishSession(x,S.userExercises));
  }
  async function rebuild(){
   if(current()){notice('Termine d’abord ta séance en cours.',true);return false}
