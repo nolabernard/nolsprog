@@ -218,7 +218,7 @@ function create(ctx){
  // Tenue terminée (fin du compte à rebours ou arrêt) : la série est validée et le repos démarre.
  function finishHold(h,reps){
   S.hold=null;const e=current()?.exercises.find(x=>x.id===h.ex),s=e?.sets.find(x=>x.set_number===h.set);
-  if(!e||!s||s.completed)return;
+  if(!e||!s||s.completed||e.status==='skipped')return;
   S.store.logSet(e.id,h.set,{reps});S.store.logSet(e.id,h.set,{completed:true});
   S.rate=null;startRest(e.plan?.rest_seconds||90); // pas de ressenti « répétitions en réserve » pour une tenue
   if(e.sets.every(x=>x.completed)){const items=list(),i=items.findIndex(x=>x.id===e.id);if(i>=0&&i<items.length-1)S.index=i+1}
@@ -424,6 +424,7 @@ function create(ctx){
     // Double appui : le 2e appui (< 0,7 s) est ignoré, jamais une dévalidation silencieuse.
     const tk=e.id+'|'+s.set_number,tn=now();if(lastSetTap.k===tk&&tn-lastSetTap.t<700)return;lastSetTap={k:tk,t:tn};
     if(w.paused_at)S.store.resume(); // valider une série reprend la séance
+    if(S.hold?.frozen!=null)S.hold={...S.hold,end:now()+S.hold.frozen*1000,frozen:null}; // la tenue gelée repart avec la séance
     if(S.hold?.ex===e.id)S.hold=null; // valider la série termine une tenue en cours
     S.store.logSet(e.id,s.set_number,{completed:!s.completed});touch();
     if(!s.completed){S.rest=null;S.rate=null}
@@ -435,6 +436,7 @@ function create(ctx){
    }
    case 'v2-hold-start':{
     const e=w?.exercises.find(x=>x.id===d.ex),s=e?.sets.find(x=>x.set_number===Number(d.set));if(!s||s.completed)return;
+    if(w.paused_at)break; // séance en pause : une tenue ne peut pas démarrer (« ce temps ne compte pas »)
     const total=Math.max(1,Math.round(Number(e.plan?.reps_min)||30));S.hold={ex:e.id,set:s.set_number,total,end:now()+total*1000};saveUi();touch();break;
    }
    case 'v2-hold-stop':{
@@ -458,6 +460,8 @@ function create(ctx){
     // Champ vide : on reprend la série précédente, sinon la dernière fois, sinon 0 kg / bas de la fourchette (sans sauter de cran).
     const prevSet=[...e.sets].reverse().find(x=>x.set_number<s.set_number&&x[f]!=null);
     const base=old??prevSet?.[f]??(f==='weight'?(last()[e.exercise_key]?.weight??0):(e.plan?.reps_min??1));
+    // Charge absente sans aucune référence : « − » ne doit pas inventer 0 kg (charge manquante ≠ 0 kg).
+    if(old==null&&f==='weight'&&!(prevSet?.weight!=null)&&!(last()[e.exercise_key]?.weight!=null)&&dl<0)break;
     let v=Math.round((old==null&&base>0?base:base+dl)*100)/100;
     v=f==='weight'?Math.max(0,Math.min(500,v)):Math.max(1,Math.min(100,Math.round(v)));
     S.store.logSet(e.id,s.set_number,{[f]:v});
@@ -489,11 +493,13 @@ function create(ctx){
    case 'v2-guide-skip':endGuide();break
    case 'v2-guide-replay':S.guide=1;S.sheet=null;break
    case 'v2-more':S.sheet={type:'more'};break;
-   case 'v2-later':S.store.later(d.ex);S.sheet=null;touch();scheduleFlush();break;
-   case 'v2-skip-ex':S.store.skip(d.ex);S.sheet=null;S.index=Math.min(S.index,Math.max(0,list().length-1));touch();scheduleFlush();break;
+   case 'v2-later':if(S.hold?.ex===d.ex)S.hold=null;S.store.later(d.ex);S.sheet=null;touch();scheduleFlush();break;
+   case 'v2-skip-ex':{const e=w?.exercises.find(x=>x.id===d.ex);if(e&&!await confirm(C.nameOf(e.exercise_key,S.userExercises)+' sera retiré de cette séance. Son historique est conservé.',{title:'Passer cet exercice ?',ok:'Passer',cancel:'Garder'}))break}
+   if(S.hold?.ex===d.ex)S.hold=null;S.store.skip(d.ex);S.sheet=null;S.index=Math.min(S.index,Math.max(0,list().length-1));touch();scheduleFlush();break;
    case 'v2-sub':{
     const e=w?.exercises.find(x=>x.id===d.ex);if(!e)return;
     const keep=Boolean(d.keep),from=e.substituted_from_key||e.exercise_key;
+    if(S.hold?.ex===d.ex)S.hold=null;
     S.store.substitute(e.id,d.key,{last:last()[d.key]});
     if(keep&&e.cycle_exercise_id){const r=sessionOf(e.cycle_exercise_id);if(r.e){r.e.replaced_key=r.e.replaced_key||from;r.e.exercise_key=d.key;refreshSession(r.s);saveCycleExercise(r.e)}}
     S.sheet=null;touch();scheduleFlush();break;

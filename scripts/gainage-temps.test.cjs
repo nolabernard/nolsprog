@@ -38,4 +38,9 @@ assert.match(html,/class="v2-hold-time">00:45<\/span>/);
  const html=UI.progress({tab:'sessions',sessions:[sess],open:'w9',records:[]});
  assert.match(html,/40 s/);assert.doesNotMatch(html,/40 reps/);}
 
+// Séance en pause : « Démarrer » une tenue est désactivé (ce temps ne compte pas).
+{const wp={...w('gainage'),paused_at:Date.now()};
+ const html=UI.session({workout:wp,index:0,last:{},advice:{},paused:true});
+ assert.match(html,/v2-hold-start" data-ex="e1" data-set="1" disabled/);}
+
 console.log('gainage : un bouton, tenue validée automatiquement : ok');
