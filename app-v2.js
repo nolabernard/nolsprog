@@ -10,7 +10,7 @@ const DAYS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],M
 const iso=ms=>new Date(ms).toISOString();
 
 function create(ctx){
- const {storage,api,userId,now=()=>Date.now(),uuid=()=>G().crypto.randomUUID(),render=()=>{},notice=()=>{},confirm=async()=>true}=ctx;
+ const {storage,api,userId,now=()=>Date.now(),uuid=()=>G().crypto.randomUUID(),render=()=>{},notice=()=>{},confirm=async()=>false}=ctx;
  const C=G().SteroidCycle,H=G().SteroidHistory,Rv=G().SteroidReview,UI=G().SteroidUI,Planner=G().SteroidPlanner,Cat=G().SteroidCatalogue;
  const owner=userId||'guest';
  const K={cycle:'nolsprog-v2-cycle:'+owner,history:'nolsprog-v2-history:'+owner,ui:'nolsprog-v2-ui:'+owner,outbox:'nolsprog-v2-outbox:'+owner,deload:'nolsprog-v2-deload:'+owner,proposal:'nolsprog-v2-proposal:'+owner,guide:'nolsprog-v2-guide:'+owner};
@@ -202,7 +202,8 @@ function create(ctx){
  // ----- Séance -----
  const current=()=>S.store?.current();
  const list=()=>[...(current()?.exercises||[])].sort((a,b)=>a.position-b.position).filter(e=>e.status!=='skipped');
- const last=()=>C.lastPerformance(S.setLogs,S.workouts);
+ // « Dernière fois » = séances précédentes : les séries de la séance en cours n'y entrent pas.
+ const last=()=>{const id=current()?.id;return C.lastPerformance(S.setLogs.filter(r=>r.workout_id!==id),S.workouts)};
  const answers=()=>S.cycle?.answers_snapshot&&Object.keys(S.cycle.answers_snapshot).length?S.cycle.answers_snapshot:(ctx.answers?.()||{});
  function startRest(sec,rate=null){S.rest={end:now()+sec*1000,total:sec,rate,min:false};saveUi()}
  // Ce qui suit le repos : la prochaine série de l'exercice, sinon l'exercice suivant.

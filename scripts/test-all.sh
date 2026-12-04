@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "== Syntaxe JavaScript"
-for f in *.js; do node --check "$f"; done
+for f in *.js supabase/functions/send-reminders/*.js; do node --check "$f"; done
 
 echo "== Aucun marqueur de conflit de fusion"
 if git grep -nE "^(<<<<<<<|>>>>>>>) " -- . ":!scripts/test-all.sh" >/dev/null 2>&1; then git grep -nE "^(<<<<<<<|>>>>>>>) " -- . ":!scripts/test-all.sh"; echo "Marqueurs de conflit trouvés."; exit 1; fi
