@@ -83,9 +83,10 @@ const increment=w=>w>=60?2.5:w>=20?1.25:0.5;
 // Double progression : un conseil, jamais une modification. Fondé sur la dernière séance de cette clé.
 function advice(plan,setLogs,workouts,key){
  const last=exercise(key,setLogs,workouts).entries[0];if(!last)return null;
+ const timed=globalThis.SteroidCatalogue?.byKey?.(key)?.unit==='s'; // gainage : durée, pas de répétitions ni de charge
  const target=Number(plan?.sets)||last.sets.length,max=Number(plan?.reps_max)||null,sets=last.sets.filter(s=>s.reps!=null&&s.reps>0);
  if(sets.length<target)return {status:'complete',text:'Dernière fois : '+sets.length+' série'+(sets.length>1?'s':'')+' sur '+target+'. Vise toutes les séries avant d’augmenter.'};
- if(max==null)return null;
+ if(timed||max==null)return null;
  const top=sets.every(s=>s.reps>=max);
  const noWeight=sets.filter(s=>s.weight==null).length;
  if(noWeight===sets.length)return {status:'bodyweight',text:top?'Haut de fourchette partout : ajoute du lest ou une variante plus dure.':'Vise '+max+' répétitions sur chaque série.'};

@@ -191,7 +191,7 @@ function session({tip=null,workout,index=0,hold=null,elapsed=0,paused=false,paus
    +(on?'<div class="v2-hold" role="timer" aria-label="Tenue en cours"><span class="v2-hold-time">'+clock(hold.remaining)+'</span><small>sur '+clock(hold.total)+'</small></div>'
      +'<button type="button" class="v2-btn v2-btn--big v2-hold-stop" data-action="v2-hold-stop" data-ex="'+esc(e.id)+'" data-set="'+n+'">'+icon('pause','v2-ic v2-ic--sm')+'Arrêter</button>'
     :'<div class="v2-hold"><span class="v2-hold-time">'+clock(tgt)+'</span><small>cible</small></div>'
-     +'<button type="button" class="v2-btn v2-btn--big v2-hold-start" data-action="v2-hold-start" data-ex="'+esc(e.id)+'" data-set="'+n+'">'+icon('clock','v2-ic v2-ic--sm')+'Démarrer</button>')
+     +'<button type="button" class="v2-btn v2-btn--big v2-hold-start" data-action="v2-hold-start" data-ex="'+esc(e.id)+'" data-set="'+n+'"'+(paused?' disabled':'')+'>'+icon('clock','v2-ic v2-ic--sm')+'Démarrer</button>')
    +'</div>';
 }else if(cur){
   const n=cur.set_number,tp=tip&&tip.ex===e.id&&tip.set===n?tip:null,wStep=2.5,rStep=tm?5:1;
