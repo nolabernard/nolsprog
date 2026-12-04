@@ -81,6 +81,10 @@ https://nolabernard.github.io/nolsprog/ — comptes et synchronisation via Supab
 - Suite des séances par tours (`SteroidPlanner.round`) : prochaine = première séance du tour pas encore faite ni passée ;
   une séance déplacée n'est jamais sautée. Une séance par jour.
 - Calories = estimations indicatives, jamais présentées comme exactes.
+- Gainage (exercice du catalogue en unité `'s'`) : pas de charge, un seul bouton « Démarrer », compte à rebours depuis `reps_min`,
+  série validée à la fin ou sur « Arrêter » ; historique en secondes ; jamais de conseil de répétitions ou de lest.
+- Modification refusée par le serveur : jamais écartée en silence. Gardée (`nolsprog-v2-refused:`), signalée dans l'en-tête,
+  « Réessayer l'envoi » ou « Ignorer » (après confirmation).
 - Pas de diagnostic médical ; le moteur de programme reste déterministe.
 
 ## UI
