@@ -879,3 +879,7 @@ html.theme-dark .v2-guide-count,html.theme-dark .v2-guide .v2-guide-hint,html.th
 /* « Repos demain » : deux lignes, nom de séance insécable. */
 .v2-next-rest{display:block}
 .v2-nowrap{white-space:nowrap}
+
+/* Modifications refusées par le serveur : actions dans l'en-tête */
+.v2-refused-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.v2-refused-actions .v2-btn{min-height:44px;padding:0 14px;font-size:14px}

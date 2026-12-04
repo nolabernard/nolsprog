@@ -265,7 +265,7 @@ function idlePrompt(minutes){
  return '<div class="v2-sheet-wrap"><section class="v2-sheet" role="alertdialog" aria-modal="true" aria-label="Tu étais en pause ?"><h2>Tu étais en pause ?</h2><p class="v2-muted">Aucune action depuis '+(minutes>=720?'hier':minutes>=120?Math.round(minutes/60)+' h':Number(minutes)+' min')+'.</p><button type="button" class="v2-btn" data-action="v2-idle-yes">Oui, ne pas compter ce temps</button><button type="button" class="v2-btn v2-btn--ghost" data-action="v2-idle-no">Non, je m’entraînais</button></section></div>';
 }
 
-function summary({workout,pending=0,local=false,userExercises=[],records=[],compare=[],streak=0}={}){
+function summary({workout,pending=0,refused=0,local=false,userExercises=[],records=[],compare=[],streak=0}={}){
  const list=ordered(workout),done=list.reduce((n,e)=>n+e.sets.filter(s=>s.completed).length,0);
  const vol=list.reduce((n,e)=>n+e.sets.filter(s=>s.completed&&s.weight!=null&&s.reps!=null).reduce((a,s)=>a+s.weight*s.reps,0),0);
  const min=Math.round((workout.duration_seconds||0)/60),minTxt=(workout.duration_seconds||0)<60?'< 1':String(min);
@@ -274,7 +274,7 @@ function summary({workout,pending=0,local=false,userExercises=[],records=[],comp
   +(streak>=2?'<p class="v2-streak">'+icon('flame','v2-ic v2-ic--sm')+'<span><b>'+streak+(streak>1?'e':'re')+' semaine d’affilée</b> avec au moins une séance.</span></p>':'')
   +(compare.length?'<h2 class="v2-card-title">Par rapport à la dernière fois</h2><ul class="v2-compare">'+compare.map(c=>'<li class="'+(c.diff>0?'is-up':'is-down')+'"><span>'+esc(nameOf(c.key,userExercises))+'</span><b>'+(c.diff>0?'+':'−')+(c.kind==='kg'?kg(Math.abs(c.diff))+' kg':plural(Math.abs(c.diff),'rép.','rép.'))+'</b></li>').join('')+'</ul>':'')
   +'<button type="button" class="v2-btn v2-btn--ghost" data-action="share-summary">'+icon('share')+'Partager ma séance</button><ul class="v2-sum-list">'+list.map(e=>{const d=e.sets.filter(s=>s.completed).length;return '<li><span>'+esc(nameOf(e.exercise_key,userExercises))+'</span><small>'+(e.status==='skipped'?'passé':d+'/'+e.sets.length)+'</small></li>'}).join('')+'</ul>'
-  +'<button type="button" class="v2-btn v2-btn--ghost" data-action="v2-cardio-open" data-workout="'+esc(workout.id)+'">'+icon('plus')+'Ajouter du cardio</button><p class="v2-sync" role="status">'+(pending?'Enregistrée sur ce téléphone, envoi en attente.':local?'Enregistrée sur ce téléphone.':'Enregistrée.')+'</p><button type="button" class="v2-btn v2-btn--big" data-action="v2-close-summary">Retour à l’accueil</button></section>';
+  +'<button type="button" class="v2-btn v2-btn--ghost" data-action="v2-cardio-open" data-workout="'+esc(workout.id)+'">'+icon('plus')+'Ajouter du cardio</button><p class="v2-sync" role="status">'+(refused?'Une partie a été refusée par le serveur : elle reste sur ce téléphone. Réessaie avec le bouton en haut de l’écran.':pending?'Enregistrée sur ce téléphone, envoi en attente.':local?'Enregistrée sur ce téléphone.':'Enregistrée.')+'</p><button type="button" class="v2-btn v2-btn--big" data-action="v2-close-summary">Retour à l’accueil</button></section>';
 }
 
 function chart(points,metric){
