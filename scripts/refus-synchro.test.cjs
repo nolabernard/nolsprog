@@ -10,7 +10,7 @@ const U='77777777-7777-4777-8777-777777777777';
  const api={async select(){return []},async remove(){},async fn(){return {}},
   async upsert(table,rows){if(refuse&&table==='cycles'){const e=new Error('refusé');e.status=400;throw e}}};
  const st=memory();let answer=false;
- const c=V2.create({storage:st,api,userId:U,legacyPlan:()=>null,answers:()=>({goal:'muscle',level:'debutant',days:3,equipment:'salle',planMode:'free'}),firstName:()=>'',now:()=>Date.parse('2026-12-04T10:00:00Z'),uuid:(()=>{let n=0;return()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0')})(),render:()=>{},notice:(m)=>notes.push(m),confirm:async()=>answer});
+ const c=V2.create({storage:st,api,userId:U,legacyPlan:()=>null,answers:()=>({...globalThis.NolsEngine.defaults,daysCount:'3',method:'fullbody'}),firstName:()=>'',now:()=>Date.parse('2026-12-04T10:00:00Z'),uuid:(()=>{let n=0;return()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0')})(),render:()=>{},notice:(m)=>notes.push(m),confirm:async()=>answer});
  await c.init();await c.flushNow();
  assert.ok(c.refused()>0,'la ligne refusée est gardée');
  assert.ok(JSON.parse(st.getItem('nolsprog-v2-refused:'+U)).length>0,'gardée dans le stockage local');
