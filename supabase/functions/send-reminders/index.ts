@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
       const row = validSub(body.sub || {});
       if (!row) return json({ error: "Abonnement invalide." }, 400);
       // Un même téléphone appartient au dernier compte connecté qui active les rappels.
-      const { data, error } = await db.from("push_subscriptions").upsert({ ...row, user_id: u.user.id, last_sent_on: null }, { onConflict: "endpoint" }).select("id").single();
+      const { data, error } = await db.from("push_subscriptions").upsert({ ...row, user_id: u.user.id }, { onConflict: "endpoint" }).select("id").single();
       if (error) throw error;
       return json({ id: data.id });
     }

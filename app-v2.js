@@ -10,7 +10,7 @@ const DAYS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],M
 const iso=ms=>new Date(ms).toISOString();
 
 function create(ctx){
- const {storage,api,userId,now=()=>Date.now(),uuid=()=>G().crypto.randomUUID(),render=()=>{},notice=()=>{},confirm=async()=>true}=ctx;
+ const {storage,api,userId,now=()=>Date.now(),uuid=()=>G().crypto.randomUUID(),render=()=>{},notice=()=>{},confirm=async()=>false}=ctx;
  const C=G().SteroidCycle,H=G().SteroidHistory,Rv=G().SteroidReview,UI=G().SteroidUI,Planner=G().SteroidPlanner,Cat=G().SteroidCatalogue;
  const owner=userId||'guest';
  const K={cycle:'nolsprog-v2-cycle:'+owner,history:'nolsprog-v2-history:'+owner,ui:'nolsprog-v2-ui:'+owner,outbox:'nolsprog-v2-outbox:'+owner,deload:'nolsprog-v2-deload:'+owner,proposal:'nolsprog-v2-proposal:'+owner,guide:'nolsprog-v2-guide:'+owner};
@@ -23,7 +23,7 @@ function create(ctx){
  // Guide de la première série : 0 = rien, 1 à 3 = étape. Montré une seule fois, et seulement à qui n'a encore rien validé (en démo : à chaque démo, malgré l'historique fictif).
  const guideStep=()=>{if(S.guide===undefined){let done=false;try{done=read(K.guide,false)===true}catch{}S.guide=done||(!ctx.guideAlways&&(S.setLogs.some(r=>r.completed)||W().length))?0:1}return S.guide};
  const endGuide=()=>{S.guide=0;write(K.guide,true)};
- const saveUi=()=>{ui={lastAction:ui.lastAction,rest:S.rest,view:S.view,index:S.index};write(K.ui,ui)};
+ const saveUi=()=>{ui={lastAction:ui.lastAction,rest:S.rest,hold:S.hold||null,view:S.view,index:S.index};write(K.ui,ui)};
  const touch=()=>{ui.lastAction=now();saveUi()};
  const Rem=G().SteroidReminders?.create({storage,api,userId,uuid});let remBusy=false;
  const remState=()=>{if(!Rem)return null;const r=Rem.state();return {...r,busy:remBusy,message:r.blocker?G().SteroidReminders.MESSAGES[r.blocker]:''}};
@@ -126,6 +126,8 @@ function create(ctx){
   if(local){S.workouts=local.workouts||[];S.setLogs=local.setLogs||[];S.truncated=Boolean(local.truncated)||S.setLogs.length>=5000||S.workouts.length>=500;S.userExercises=local.userExercises||[];S.cardioLogs=local.cardioLogs||[]}
   S.cycle=read(K.cycle,null);S.proposal=read(K.proposal,null);
   S.view=S.store.current()?(ui.view==='home'?'home':'session'):'home';S.index=S.store.current()?ui.index||0:0;S.rest=ui.rest||null;
+  // Une tenue en cours survit au rechargement, si sa série est encore à faire.
+  {const h=ui.hold,cur=S.store.current();S.hold=h&&cur&&cur.exercises.some(e=>e.id===h.ex&&e.status!=='skipped'&&e.sets.some(x=>x.set_number===h.set&&!x.completed))?h:null}
   // Questionnaire terminé avant que ce contrôleur ne démarre : le programme suit les nouvelles réponses.
   let pending=false;try{pending=storage.getItem('nolsprog-v2-rebuild:'+owner)==='1'}catch{}
   if(api&&userId){fresh=refresh();if(!S.cycle||pending)await fresh;else fresh.then(()=>render())}
@@ -202,7 +204,8 @@ function create(ctx){
  // ----- Séance -----
  const current=()=>S.store?.current();
  const list=()=>[...(current()?.exercises||[])].sort((a,b)=>a.position-b.position).filter(e=>e.status!=='skipped');
- const last=()=>C.lastPerformance(S.setLogs,S.workouts);
+ // « Dernière fois » = séances précédentes : les séries de la séance en cours n'y entrent pas.
+ const last=()=>{const id=current()?.id;return C.lastPerformance(S.setLogs.filter(r=>r.workout_id!==id),S.workouts)};
  const answers=()=>S.cycle?.answers_snapshot&&Object.keys(S.cycle.answers_snapshot).length?S.cycle.answers_snapshot:(ctx.answers?.()||{});
  function startRest(sec,rate=null){S.rest={end:now()+sec*1000,total:sec,rate,min:false};saveUi()}
  // Ce qui suit le repos : la prochaine série de l'exercice, sinon l'exercice suivant.
@@ -480,7 +483,7 @@ function create(ctx){
      else if(rir===0&&s.reps<(e.plan.reps_min||0))S.tip={ex:e.id,set:next.set_number,kind:'down',weight:Math.max(0,Number((s.weight-H.increment(s.weight)).toFixed(2)))};
     }
     S.rate=null;if(S.rest)S.rest.rate=null;if(S.guide===3)endGuide();saveUi();break}
-   case 'v2-pause':if(S.hold&&S.hold.frozen==null)S.hold={...S.hold,frozen:holdLeft()};if(S.rest){const l=restLeft();S.rest=l?{frozen:l}:null}S.store.pause();touch();scheduleFlush();break;
+   case 'v2-pause':if(S.hold&&S.hold.frozen==null)S.hold={...S.hold,frozen:holdLeft()};if(S.rest){const l=restLeft();S.rest=l?{frozen:l}:null}S.store.pause();saveUi();touch();scheduleFlush();break;
    case 'v2-resume':if(S.hold?.frozen!=null)S.hold={...S.hold,end:now()+S.hold.frozen*1000,frozen:null};if(S.rest?.frozen!=null)S.rest={end:now()+S.rest.frozen*1000};S.store.resume();touch();scheduleFlush();break;
    case 'v2-idle-yes':S.store.pause(ui.lastAction);S.store.resume();touch();scheduleFlush();break;
    case 'v2-idle-no':touch();break;
