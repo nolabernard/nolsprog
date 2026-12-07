@@ -4,6 +4,25 @@
  * Une clé publiée ne doit jamais être réutilisée pour un autre exercice. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SteroidCatalogue=api})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
+// Zones fortement sollicitées (une zone sensible déclarée écarte ou pénalise l'exercice ; jamais un diagnostic)
+// et stabilité (machine, guide = poulie / barre guidée / élastique, libre, corps = poids du corps).
+const ZONES=Object.freeze(['epaules','genoux','dos','poignets']);
+const GEAR=Object.freeze(['banc','barre-traction','elastiques']);
+const STRESS={
+ genoux:['hack-squat','presse-a-cuisses','squat-guide','fentes-arriere','fentes-arriere-halteres','fentes-laterales','goblet-squat','squat-au-poids-du-corps','squat-tempo','leg-extension'],
+ dos:['souleve-de-terre-roumain','souleve-de-terre-roumain-halteres','souleve-de-terre-avec-sac-a-dos','rowing-halteres-buste-penche','rowing-avec-sac-a-dos','squat-guide','developpe-epaules-barre'],
+ epaules:['developpe-epaules-halteres','developpe-epaules-machine','developpe-epaules-barre','developpe-couche-barre','dips','tirage-vertical-prise-large','elevation-frontale'],
+ poignets:['developpe-couche-barre','pompes','pompes-inclinees','dips','curl-barre-ez']
+};
+const MACHINE=['developpe-incline-machine','developpe-convergent-pectoraux','pec-deck','tirage-vertical-prise-neutre','tirage-vertical-prise-large','tractions-assistees','rowing-machine-appui-poitrine','rowing-unilateral-appui-poitrine','hack-squat','presse-a-cuisses','leg-curl-assis','leg-curl-allonge','leg-extension','mollets-debout','mollets-assis','mollets-machine','developpe-epaules-machine','elevations-laterales-machine','reverse-pec-deck','curl-pupitre','crunch-machine'];
+const CORPS=['squat-au-poids-du-corps','squat-tempo','fentes-arriere','fentes-laterales','pont-fessier','pompes','pompes-inclinees','dips','tractions','gainage','gainage-lateral','crunch','releves-de-genoux-suspendu'];
+// Exercice de salle possible à domicile avec haltères et ce matériel.
+const HOME_WITH={'developpe-couche-halteres':'banc','developpe-incline-halteres':'banc'};
+function tag(e){
+ const stress=ZONES.filter(z=>STRESS[z].includes(e.key));
+ const stability=MACHINE.includes(e.key)?'machine':CORPS.includes(e.key)?'corps':/poulie|smith|guide|elastique|t-bar/.test(e.key)?'guide':'libre';
+ return {...e,stress:Object.freeze(stress),stability,...(HOME_WITH[e.key]?{homeWith:HOME_WITH[e.key]}:{})};
+}
 const CATALOGUE=Object.freeze([
  {key:"developpe-couche-barre",name:"Développé couché barre",pattern:"pushH",muscle:"Pectoraux",role:"base",equipment:["gym"],aliases:[]},
  {key:"developpe-couche-halteres",name:"Développé couché haltères",pattern:"pushH",muscle:"Pectoraux",role:"base",equipment:["gym"],aliases:[]},
@@ -76,8 +95,16 @@ const CATALOGUE=Object.freeze([
  {key:"extension-triceps-unilaterale-poulie",name:"Extension triceps unilatérale poulie",pattern:"triceps",muscle:"Bras",role:"finition",equipment:["gym"],aliases:["extension triceps unilaterale"]},
  {key:"crunch-poulie",name:"Crunch poulie",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["gym"],aliases:[]},
  {key:"releves-de-genoux-suspendu",name:"Relevés de genoux suspendu",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["gym"],aliases:[]},
- {key:"rowing-unilateral-appui-poitrine",name:"Rowing unilatéral appui poitrine",pattern:"pullH",muscle:"Dos",role:"base",equipment:["gym"],aliases:["rowing poitrine appuyer unilateral"]}
-].map(e=>Object.freeze(e)));
+ {key:"rowing-unilateral-appui-poitrine",name:"Rowing unilatéral appui poitrine",pattern:"pullH",muscle:"Dos",role:"base",equipment:["gym"],aliases:["rowing poitrine appuyer unilateral"]},
+ // Ajouts du générateur v3 (décembre 2026) : à domicile avec une barre de traction ou des élastiques.
+ {key:"tractions",name:"Tractions",pattern:"pullV",muscle:"Dos",role:"base",equipment:["gym","none"],aliases:["traction"],needs:"barre-traction"},
+ {key:"rowing-elastique",name:"Rowing élastique",pattern:"pullH",muscle:"Dos",role:"base",equipment:["none"],aliases:[],needs:"elastiques"},
+ {key:"tirage-vertical-elastique",name:"Tirage vertical élastique",pattern:"pullV",muscle:"Dos",role:"base",equipment:["none"],aliases:[],needs:"elastiques"},
+ {key:"elevations-laterales-elastique",name:"Élévations latérales élastique",pattern:"side",muscle:"Épaules",role:"finition",equipment:["none"],aliases:[],needs:"elastiques"},
+ {key:"curl-elastique",name:"Curl élastique",pattern:"biceps",muscle:"Bras",role:"finition",equipment:["none"],aliases:[],needs:"elastiques"},
+ {key:"extension-triceps-elastique",name:"Extension triceps élastique",pattern:"triceps",muscle:"Bras",role:"finition",equipment:["none"],aliases:[],needs:"elastiques"},
+ {key:"oiseau-elastique",name:"Oiseau élastique",pattern:"rear",muscle:"Épaules",role:"finition",equipment:["none"],aliases:[],needs:"elastiques"}
+].map(tag).map(e=>Object.freeze(e)));
 
 const MIN_SCORE=0.82;
 const AMBIGUITY_GAP=0.05;
@@ -115,13 +142,22 @@ function resolveName(name){
 }
 // « Machine prise » : même mouvement, même rôle, matériel disponible, hors exercices à éviter ou déjà dans la séance.
 function equipmentOk(entry,equipment){if(!equipment||equipment==='gym')return true;return entry.equipment.some(x=>x===equipment||x==='any'||(equipment==='dumbbells'&&x==='none'))}
-function alternatives(key,{equipment='gym',avoid=[],exclude=[],history={},limit=3}={}){
+// Disponible avec ce matériel : en salle, tout sauf ce qui demande un matériel de maison (élastiques) ; à domicile, le matériel requis (needs)
+// doit être coché, et un exercice de salle avec haltères devient possible avec le matériel indiqué (homeWith).
+function available(entry,{equipment='gym',gear=[]}={}){
+ if(!entry)return false;
+ if(!equipment||equipment==='gym')return entry.equipment.includes('gym')||entry.equipment.includes('any')||!entry.needs;
+ const g=Array.isArray(gear)?gear:[];
+ if(equipmentOk(entry,equipment)&&(!entry.needs||g.includes(entry.needs)))return true;
+ return equipment==='dumbbells'&&Boolean(entry.homeWith)&&g.includes(entry.homeWith);
+}
+function alternatives(key,{equipment='gym',gear=[],avoid=[],exclude=[],history={},limit=3}={}){
  const from=byKey(key);if(!from)return [];
  const banned=avoid.map(normalize).filter(a=>a.length>=3);
  const muscleScore=e=>e.muscle===from.muscle?1:0,equipScore=e=>e.equipment.some(x=>from.equipment.includes(x))?1:0;
- return CATALOGUE.filter(e=>e.key!==key&&e.pattern===from.pattern&&e.role===from.role&&!exclude.includes(e.key)&&equipmentOk(e,equipment)&&!banned.some(a=>normalize(e.name).includes(a)))
+ return CATALOGUE.filter(e=>e.key!==key&&e.pattern===from.pattern&&e.role===from.role&&!exclude.includes(e.key)&&available(e,{equipment,gear})&&!banned.some(a=>normalize(e.name).includes(a)))
   .sort((a,b)=>(history[b.key]||0)-(history[a.key]||0)||muscleScore(b)-muscleScore(a)||equipScore(b)-equipScore(a)||a.name.localeCompare(b.name))
   .slice(0,limit);
 }
-return {CATALOGUE,normalize,byKey,search,resolveName,alternatives};
+return {CATALOGUE,ZONES,GEAR,normalize,byKey,search,resolveName,alternatives,available};
 });
