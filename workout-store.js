@@ -89,6 +89,39 @@ function createWorkoutStore({storage,api,userId,now=()=>Date.now(),uuid=defaultU
    for(const s of e.sets)if(queue['workout_set_logs:'+s.id])enqueue('workout_set_logs',setRow(e,s));
    enqueue('workout_exercises',exerciseRow(e));save();
   },
+  // Programme modifié pendant la séance (même séance du cycle) : la séance suit, sans jamais toucher une série validée.
+  // Séries ajoutées ou retirées (non faites), répétitions et repos, exercice changé (pas commencé), ajouté, retiré (pas commencé), ordre.
+  applyPlan(session,{last={}}={}){
+   if(!workout||!session||workout.cycle_session_id!==session.id)return {changed:false};
+   const before=JSON.stringify(workout.exercises),plan=session.exercises||[];
+   const ref=e=>e.plan_ref??e.cycle_exercise_id,done=e=>e.sets.some(x=>x.completed);
+   for(const e of workout.exercises){
+    if(e.status==='skipped')continue;
+    const i=plan.findIndex(ce=>ce.id===ref(e)),ce=plan[i];
+    if(!ce){if(!done(e))e.status='skipped';continue}
+    if(!done(e)&&ce.exercise_key!==e.exercise_key&&ce.exercise_key!==e.substituted_from_key){
+     const fresh=freshSets(e.sets.length,last[ce.exercise_key]);fresh.forEach((x,k)=>{x.id=e.sets[k].id});
+     e.exercise_key=ce.exercise_key;e.substituted_from_key=null;e.sets=fresh;
+    }
+    e.plan={role:ce.role,sets:ce.sets,reps_min:ce.reps_min,reps_max:ce.reps_max,rest_seconds:ce.rest_seconds};
+    const target=Math.max(1,Number(ce.sets)||1);
+    while(e.sets.length<target){const prev=e.sets[e.sets.length-1];e.sets.push({id:uuid(),set_number:e.sets.length+1,weight:prev?.weight??last[e.exercise_key]?.weight??null,reps:prev?.reps??last[e.exercise_key]?.reps??null,rir:null,completed:false})}
+    while(e.sets.length>target&&!e.sets[e.sets.length-1].completed){const x=e.sets.pop();delete queue['workout_set_logs:'+x.id]}
+    if(e.status!=='later')e.position=i;
+   }
+   const have=new Set(workout.exercises.filter(e=>e.status!=='skipped').map(ref));
+   plan.forEach((ce,i)=>{if(have.has(ce.id))return;
+    // Ligne de programme pas encore envoyée : pas de lien en base (plan_ref reste sur l'appareil).
+    workout.exercises.push({id:uuid(),position:i,exercise_key:ce.exercise_key,cycle_exercise_id:null,plan_ref:ce.id,substituted_from_key:null,status:'done',rpe:null,
+     plan:{role:ce.role,sets:ce.sets,reps_min:ce.reps_min,reps_max:ce.reps_max,rest_seconds:ce.rest_seconds},sets:freshSets(Math.max(1,Number(ce.sets)||1),last[ce.exercise_key])})});
+   // Exercices mis « plus tard » : toujours après les autres.
+   const top=Math.max(-1,...workout.exercises.filter(e=>e.status!=='later').map(e=>e.position));
+   workout.exercises.filter(e=>e.status==='later').forEach((e,k)=>{e.position=top+1+k});
+   sorted();
+   if(JSON.stringify(workout.exercises)===before)return {changed:false};
+   for(const e of workout.exercises){enqueue('workout_exercises',exerciseRow(e));for(const x of e.sets)if(queue['workout_set_logs:'+x.id])enqueue('workout_set_logs',setRow(e,x))}
+   save();return {changed:true};
+  },
   finish(){
    if(!workout)return null;
    if(workout.paused_at)this.resume();

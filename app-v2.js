@@ -130,8 +130,13 @@ function create(ctx){
   if(!S.edit)return;
   if(S.edit.draft.id!==S.cycle?.id){S.edit=null;notice('Ton programme a changé entre-temps : modifications annulées.',true);return}
   const ops=S.edit.ops;S.cycle=S.edit.draft;S.edit=null;
+  // Séance en cours de ce programme : elle suit les modifications (séries validées jamais touchées), avant les envois du programme.
+  const w=current(),cs=w&&w.cycle_id===S.cycle.id?S.cycle.sessions.find(x=>x.id===w.cycle_session_id):null;
+  const light=w&&new Set(read(K.deload,[])).has(w.id),plan=cs&&light?{...cs,exercises:cs.exercises.map(e=>({...e,sets:C.deloadSets(e.sets)}))}:cs; // semaine allégée : mêmes réductions qu'au démarrage
+  const live=plan?S.store.applyPlan(plan,{last:last()}).changed:false;
+  if(live){S.advice=null;const n=list().length;S.index=Math.max(0,Math.min(S.index,n-1))}
   for(const op of ops)op();
-  persistLocal();scheduleFlush();notice('Programme enregistré. Il s’applique dès ta prochaine séance.');
+  persistLocal();scheduleFlush();notice(live?'Programme enregistré. Ta séance en cours est mise à jour.':'Programme enregistré. Il s’applique dès ta prochaine séance.');
  }
  function cancelDraft(){if(!S.edit)return;S.edit=null;S.picking=null;notice('Modifications annulées.')}
  function sessionOf(ceId){for(const s of S.cycle.sessions){const e=s.exercises.find(x=>x.id===ceId);if(e)return {s,e}}return {}}
