@@ -9,6 +9,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const METHODS=['fullbody','upperlower','ppl','split','hybrid'];
+ const ZONES=['epaules','genoux','dos','poignets'],GEAR=['banc','barre-traction','elastiques'];
  const MATRIX=Object.freeze({
   fullbody:['adapted','adapted','conditional','discouraged','discouraged'],
   upperlower:['conditional','adapted','adapted','conditional','conditional'],
@@ -54,13 +55,19 @@
   if(input.avoid!==undefined&&typeof input.avoid!=='string')errors.push(issue('INVALID_AVOID','avoid','Liste des exercices à éviter invalide.'));
   const limitations=input.limitations||'no';
   if(!['yes','no'].includes(limitations))errors.push(issue('INVALID_LIMITATIONS','limitations','Valeur de limitation invalide.'));
+  // Générateur v3 : zones sensibles, matériel à domicile, exercices à éviter (clés du catalogue). Doublons retirés.
+  const uniq=(key,allowed,code,msg)=>{const v=input[key];if(v===undefined)return [];const ok=Array.isArray(v)&&v.every(x=>typeof x==='string'&&allowed(x));if(!ok){errors.push(issue(code,key,msg));return []}return [...new Set(v)]};
+  const Cat=globalThis.SteroidCatalogue;
+  const zones=uniq('zones',x=>ZONES.includes(x),'INVALID_ZONES','Zone sensible inconnue.');
+  const gear=uniq('gear',x=>GEAR.includes(x),'INVALID_GEAR','Matériel inconnu.');
+  const avoidKeys=uniq('avoidKeys',x=>/^[a-z0-9]+(-[a-z0-9]+)*$/.test(x)&&(!Cat||Boolean(Cat.byKey(x))),'INVALID_AVOID_KEYS','Exercice à éviter inconnu.');
   const compatibility=METHODS.includes(method)&&n>=2&&n<=6?MATRIX[method][n-2]:null;
   if(compatibility==='discouraged')warnings.push(issue('METHOD_DISCOURAGED','method','Cette méthode est déconseillée à cette fréquence. Elle sera adaptée sans changer silencieusement de méthode.','warning',true));
   if(compatibility==='conditional')info.push(issue('METHOD_CONDITIONAL','method','Cette méthode nécessite une répartition adaptée.','info'));
   if(level==='beginner'&&n>=5)warnings.push(issue('BEGINNER_HIGH_FREQUENCY','daysCount','Une fréquence élevée chez un débutant exige un volume adapté.','warning',true));
   if(Number.isInteger(current)&&Number.isInteger(n)&&n-current>=3)warnings.push(issue('FREQUENCY_JUMP','daysCount','L’augmentation de fréquence est importante : prévoir une adaptation progressive.','warning',true));
   if(limitations==='yes')warnings.push(issue('LIMITATIONS_REVIEW','limitations','Les limitations déclarées nécessitent une vérification des mouvements avant entraînement.','warning',true));
-  const profile={method:requested,daysCount:n,days,level,goal,equipment,duration,currentSessions:current,priority,avoid,limitations};
+  const profile={method:requested,daysCount:n,days,level,goal,equipment,duration,currentSessions:current,priority,avoid,limitations,zones,gear,avoidKeys};
   return {valid:errors.length===0,profile,method,compatibility,errors,warnings,info,requiresConfirmation:warnings.some(w=>w.requiresConfirmation),volumeRange:VOLUME[level]?[...VOLUME[level]]:null,frequencyTarget:2,cycleWeeks:6,progression:'double',rotation:'continuous',version:RULES_VERSION};
  }
  function confirm(result,acceptedCodes=[]){
