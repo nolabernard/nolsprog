@@ -883,3 +883,13 @@ html.theme-dark .v2-guide-count,html.theme-dark .v2-guide .v2-guide-hint,html.th
 /* Modifications refusées par le serveur : actions dans l'en-tête */
 .v2-refused-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .v2-refused-actions .v2-btn{min-height:44px;padding:0 14px;font-size:14px}
+
+/* Questionnaire v3 : exercices à éviter (recherche dans le catalogue + puces retirables). */
+.avoid-field{display:grid;gap:10px}
+.avoid-chips,.avoid-results{display:flex;flex-wrap:wrap;gap:8px}
+.avoid-chip,.avoid-hit,.avoid-clear{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);font:inherit;cursor:pointer}
+.avoid-chip{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.avoid-hit{background:var(--surface);color:var(--text)}
+.avoid-clear{background:transparent;color:var(--accent);min-height:44px}
+.avoid-chip:focus-visible,.avoid-hit:focus-visible,.avoid-clear:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.avoid-old,.avoid-none{margin:0;color:var(--muted);font-size:.92rem}

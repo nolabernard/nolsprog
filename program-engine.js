@@ -325,13 +325,16 @@ const steps=[
 {key:'daysCount',label:'Séances souhaitées par semaine',type:'select',options:[['2','2 séances'],['3','3 séances'],['4','4 séances'],['5','5 séances'],['6','6 séances']]},
 {key:'duration',label:'Durée par séance',type:'select',options:[['30','30 min'],['45','45 min'],['60','60 min'],['75','75 min'],['90','90 min']]},
 {key:'equipment',label:'Lieu / équipement',type:'select',options:[['gym','Salle équipée'],['dumbbells','Domicile avec haltères'],['none','Domicile sans matériel']]},
+{key:'gear',label:'Ton matériel à la maison (facultatif)',type:'multi',options:[['banc','Banc'],['barre-traction','Barre de traction'],['elastiques','Élastiques']]},
 {key:'priority',label:'Un ou deux muscles à faire progresser (facultatif)',type:'multi',options:['Pectoraux','Dos','Épaules','Bras','Jambes','Abdominaux']}]},
 {title:'Ton organisation',subtitle:'Choisis tes disponibilités et la méthode qui te plaît.',fields:[
 {key:'days',label:'Ton rythme',type:'days',options:['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche']},
 {key:'method',label:'Méthode d’entraînement',type:'methods',options:Object.entries(definitions)},
 {key:'avoid',label:'Exercices à éviter (facultatif)',type:'text',placeholder:'Ex. tractions, dips, squat barre'},
-{key:'limitations',label:'Douleur ou limitation à prendre en compte ?',type:'select',options:[['no','Non'],['yes','Oui, je vérifierai avec un professionnel les mouvements adaptés']]}]}
+{key:'limitations',label:'Douleur ou limitation à prendre en compte ?',type:'select',options:[['no','Non'],['yes','Oui, je vérifierai avec un professionnel les mouvements adaptés']]},
+{key:'avoidKeys',label:'Exercices à éviter (facultatif)',type:'exercises'},
+{key:'zones',label:'Une zone à ménager ? (facultatif)',type:'multi',options:[['epaules','Épaules'],['genoux','Genoux'],['dos','Bas du dos'],['poignets','Poignets']]}]}
 ];
-const defaults={sex:'',age:'',height:'',weight:'',job:'mixed',activity:'medium',sleep:'7-8',goal:'muscle',level:'intermediate',currentSessions:'2',daysCount:'3',duration:'60',equipment:'gym',priority:[],days:[0,2,4],method:'auto',avoid:'',limitations:'no'};
+const defaults={sex:'',age:'',height:'',weight:'',job:'mixed',activity:'medium',sleep:'7-8',goal:'muscle',level:'intermediate',currentSessions:'2',daysCount:'3',duration:'60',equipment:'gym',priority:[],days:[0,2,4],method:'auto',avoid:'',limitations:'no',zones:[],gear:[],avoidKeys:[]};
 
 globalThis.NolsEngine={ENGINE_VERSION,DEFAULT_DAYS,VOLUME,plans,selectTrainingDays,stableHash,buildCycle,parseReps,methods,chooseMethod,buildProgram,steps,defaults,estimatedMinutes,exerciseCatalogue:catalogue.map(x=>({name:x.name,pattern:x.pattern,muscle:x.muscle,compound:x.compound}))};
