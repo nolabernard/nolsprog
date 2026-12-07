@@ -159,7 +159,7 @@ function chooser({sessions=[],current}={}){
 }
 
 const RATES=[[3,'Facile','3 reps ou + en réserve'],[2,'Correct','1 ou 2 en réserve'],[0,'Dur','plus rien en réserve']];
-function session({tip=null,workout,index=0,hold=null,elapsed=0,paused=false,pausedFor=0,rest=null,last={},advice={},userExercises=[],pending=0,rate=null,light=false,warmup=null,guide=0}={}){
+function session({tip=null,workout,index=0,hold=null,elapsed=0,paused=false,pausedFor=0,rest=null,last={},advice={},userExercises=[],pending=0,rate=null,light=false,intro=false,warmup=null,guide=0}={}){
  // Écran de série sur une seule page, sans défilement : en-tête, une carte (séries, ressenti, conseil, réglage, Valider), pied.
  // Le repos s'ouvre en plein écran (anneau, ressenti, série suivante) ; « Réduire » le ramène en barre au-dessus du pied.
  const list=ordered(workout).filter(e=>e.status!=='skipped');
@@ -176,6 +176,7 @@ function session({tip=null,workout,index=0,hold=null,elapsed=0,paused=false,paus
  html+='<div class="v2-ex-head2"><button type="button" class="v2-ex-pic" data-action="v2-howto" aria-label="Comment faire : '+esc(name)+'">'+(M?.pic?M.pic(e.exercise_key,pattern,{size:52}):'')+'</button>'
   +'<div class="v2-ex-id"><h1 class="v2-ex-title'+(String(name).length>26?' is-long':'')+'" title="'+esc(name)+'">'+esc(name)+'</h1><p>Exercice '+(i+1)+' sur '+list.length+' · '+reps(p.reps_min,p.reps_max)+unit(e.exercise_key)+'</p><button type="button" class="v2-inline-link" data-action="v2-howto">Comment faire</button></div></div>';
  if(light&&i===0)html+='<p class="v2-note">'+icon('coach','v2-ic v2-ic--sm')+'<span><b>Semaine allégée :</b> moins de séries, mêmes charges.</span></p>';
+ if(intro&&!light&&i===0)html+='<p class="v2-note">'+icon('coach','v2-ic v2-ic--sm')+'<span><b>Semaine de prise en main :</b> garde 3 répétitions en réserve, on cale les charges.</span></p>';
  if(warmup&&warmup.ex===e.id)html+='<p class="v2-note">'+icon('coach','v2-ic v2-ic--sm')+'<span><b>Échauffement :</b> '+(warmup.sets?warmup.sets.map(x=>kg(x.weight)+' kg × '+x.reps).join(', '):'2 séries légères (8 puis 4 répétitions)')+'. Non comptées.</span></p>';
  // Carte de la série
  const restFull=Boolean(rest&&!rest.min);
@@ -361,6 +362,10 @@ function progress({regularity=null,progress,selected,metric='weight',userExercis
 function reviewCard({proposal=false}={}){
  if(proposal)return '<section class="v2-card v2-review-cta"><h2 class="v2-card-title">'+icon('trophy','v2-ic v2-ic--sm')+'Ton prochain cycle est prêt</h2><p class="v2-muted">Il n’est pas encore actif. Relis-le et valide-le quand tu veux.</p><button type="button" class="v2-btn" data-action="v2-proposal-open">Voir le programme proposé</button></section>';
  return '<section class="v2-card v2-review-cta"><h2 class="v2-card-title">'+icon('trophy','v2-ic v2-ic--sm')+'Ton cycle est terminé</h2><p class="v2-muted">Fais le bilan et prépare le cycle suivant. Rien ne change tant que tu n’as pas validé.</p><button type="button" class="v2-btn" data-action="v2-review">Voir mon bilan</button></section>'}
+// Générateur v3 disponible pour un cycle créé avant : proposé, jamais imposé.
+function upgradeCard(){return '<section class="v2-card v2-review-cta v2-upgrade"><h2 class="v2-card-title">'+icon('coach','v2-ic v2-ic--sm')+'Nouveau générateur de programme</h2><p class="v2-muted">Il tient compte de toutes tes réponses : sommeil, zones à ménager, matériel, priorités. Ton programme actuel ne change pas tant que tu n’as pas validé.</p><div class="v2-row"><button type="button" class="v2-btn" data-action="v2-upgrade">Voir mon nouveau programme</button><button type="button" class="v2-btn v2-btn--ghost" data-action="v2-upgrade-later">Plus tard</button></div></section>'}
+// « Pourquoi ce programme » : les raisons du générateur, repliées par défaut.
+function whyCard(reasons=[]){if(!reasons.length)return '';return '<details class="v2-card v2-why"><summary class="v2-why-head"><b>Pourquoi ce programme</b><small>'+reasons.length+' raison'+(reasons.length>1?'s':'')+'</small></summary><ul class="v2-bullets">'+reasons.map(r=>'<li>'+esc(r.text)+'</li>').join('')+'</ul></details>'}
 const listBlock=(title,items)=>items.length?'<section class="v2-card"><h2 class="v2-card-title">'+title+'</h2><ul class="v2-bullets">'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>':'';
 function review({review:r,userExercises=[]}={}){
  const rec=r.recommendation,evo=[...r.evolutions].sort((a,b)=>(b.weight??0)-(a.weight??0)).slice(0,6);
@@ -465,8 +470,8 @@ function picker({query='',results=[],creating=false}={}){
  return html+'</div>';
 }
 
-function programme({cycle,userExercises=[],picking=null,query='',results=[],creating=false,reminders=null,editing=0,open=[],cycleStatus=null,cardioOpen=false,reviewAvailable=true}={}){
- let html='<section class="v2-progress"><h1 class="v2-hello">Mon programme</h1><p class="v2-muted">Ta suite de séances tourne en boucle'+(cycle?.weeks?' pendant '+cycle.weeks+' semaines':'')+'. Modifie ce que tu veux puis touche « Enregistrer » : rien ne change avant.</p>'+cycleBar(cycleStatus);
+function programme({cycle,userExercises=[],picking=null,query='',results=[],creating=false,reminders=null,editing=0,open=[],cycleStatus=null,cardioOpen=false,reviewAvailable=true,reasons=[]}={}){
+ let html='<section class="v2-progress"><h1 class="v2-hello">Mon programme</h1><p class="v2-muted">Ta suite de séances tourne en boucle'+(cycle?.weeks?' pendant '+cycle.weeks+' semaines':'')+'. Modifie ce que tu veux puis touche « Enregistrer » : rien ne change avant.</p>'+cycleBar(cycleStatus)+whyCard(reasons);
  for(const s of cycle?.sessions||[]){
   // Séance repliable : en-tête toujours visible (titre, muscles, nombre d'exercices), détail au toucher.
   const isOpen=open.includes(s.id);
@@ -495,5 +500,5 @@ function programme({cycle,userExercises=[],picking=null,query='',results=[],crea
  return html+'</section>';
 }
 
-return {guideCard,recapSheet,skipSheet,pickerResults,cardioLogs,remindersCard,reviewCard,review,nextForm,proposal,cardioSheet,programme,home,chooser,session,machineSheet,moreSheet,idlePrompt,summary,progress,picker,clock,esc,recapCard,programIntro,howtoSheet};
+return {upgradeCard,whyCard,guideCard,recapSheet,skipSheet,pickerResults,cardioLogs,remindersCard,reviewCard,review,nextForm,proposal,cardioSheet,programme,home,chooser,session,machineSheet,moreSheet,idlePrompt,summary,progress,picker,clock,esc,recapCard,programIntro,howtoSheet};
 });

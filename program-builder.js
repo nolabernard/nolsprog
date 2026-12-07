@@ -25,6 +25,8 @@ const REPS={
 };
 const num=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
 const list=v=>Array.isArray(v)?v:[];
+// Plus de deux priorités (anciennes réponses) : tout cocher revient à ne rien prioriser (même règle que le v2).
+const priorities=a=>{const p=list(a.priority);return p.length>2?[]:p};
 
 // ---------- 1. Profil → besoins ----------
 function needs(a={}){
@@ -50,7 +52,7 @@ function needs(a={}){
 // ---------- 2. Cibles de volume (séries par semaine) ----------
 function targets(nd,a={}){
  const [lo,hi]=VOLUME[nd.level],light=nd.recovery<=-1||a.feedback?.volume===-1;
- const prio=list(a.priority).slice(0,2),out={};
+ const prio=priorities(a),out={};
  for(const g of GROUPS){
   const big=!['Bras','Abdominaux'].includes(g);
   let t=big?(light?lo:Math.round((lo+hi)/2)):Math.ceil(lo/2);
@@ -155,8 +157,8 @@ function fitTime(items,limit,prio=[]){
 function buildWith(method,a,nd,tg){
  const C=Cat(),n=nd.days,equipment=['gym','dumbbells','none'].includes(a.equipment)?a.equipment:'gym';
  const ctx={answers:a,needs:nd,goal:a.goal,equipment,gear:equipment==='gym'?[]:list(a.gear),zones:list(a.zones),avoid:avoidance(a),
-  feedback:a.feedback||{},weekUse:new Map(),profile:[a.goal,nd.level,equipment,list(a.priority).join('+'),a.age,a.job,a.sleep,a.activity].join('|')};
- const tpl=templates(method,n),cap=maxMoves(method,nd.duration),factor=n/tpl.length,prio=list(a.priority).slice(0,2);
+  feedback:a.feedback||{},weekUse:new Map(),profile:[a.goal,nd.level,equipment,priorities(a).join('+'),a.age,a.job,a.sleep,a.activity].join('|')};
+ const tpl=templates(method,n),cap=maxMoves(method,nd.duration),factor=n/tpl.length,prio=priorities(a);
  const sessions=tpl.map((t,i)=>{
   let patterns=[...t.patterns];
   const fam=new Set(patterns.map(x=>FAMILY[x]));
@@ -186,8 +188,10 @@ function buildWith(method,a,nd,tg){
    for(const s of sessions){
     if(weekly(g)>=tg[g])break;
     if(!s.items.some(x=>x.muscle===g)&&!/^Full body/.test(s.title))continue;
+    const fams=new Set(s.items.map(x=>FAMILY[x.pattern])),full=/^Full body/.test(s.title);
     for(const p of MUSCLE_PATTERNS[g]){
-     const e=pick(p,ctx,s.used,sessions.indexOf(s),s.items.length);if(!e||e.muscle!==g)continue;
+     if(!full&&!fams.has(FAMILY[p]))continue; // jamais de triceps en Pull ni de dos en Push
+     const e=pick(p,ctx,s.used,sessions.indexOf(s),s.items.length);if(!e||e.muscle!==g||(!full&&!fams.has(FAMILY[e.pattern])))continue;
      const it=params(e,ctx,s.items.length,sessions.indexOf(s));it.sets=Math.min(it.sets,3);
      s.items.push(it);
      if(fits(s)){s.used.add(e.key);changed=true;s.items.sort((x,y)=>rank(x)-rank(y));break}
@@ -243,7 +247,7 @@ function reasons(nd,a,choice,cardioPlan,tg){
  else if(nd.recovery>=1)add('volume','Bon sommeil : volume au milieu de la fourchette de ton niveau.');
  if(nd.lowered)add('level','Pas de séance en ce moment : on repart un cran plus bas pour reprendre le rythme.');
  if(nd.level==='beginner')add('level','Débutant : plus de machines et de poulies, plus faciles à maîtriser.');
- for(const g of list(a.priority).slice(0,2))if(tg[g]&&b.weekly(g)>0)add('priority',g+' en priorité : '+Math.round(b.weekly(g))+' séries par semaine.');
+ for(const g of priorities(a))if(tg[g]&&b.weekly(g)>0)add('priority',g+' en priorité : '+Math.round(b.weekly(g))+' séries par semaine.');
  const zones=list(a.zones).filter(z=>ZONE_LABEL[z]);
  if(zones.length)add('zones','Exercices qui sollicitent fortement '+zones.map(z=>ZONE_LABEL[z]).join(', ')+' écartés quand une autre option existe. En cas de douleur, demande l’avis d’un professionnel.');
  else if(a.limitations==='yes')add('zones','Tu as signalé une douleur ou une limitation : vérifie les mouvements avec un professionnel.');

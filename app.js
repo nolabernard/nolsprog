@@ -24,7 +24,7 @@ function hasPendingChanges(uid){return pendingFor(uid).length>0||Boolean(pending
 function anyPending(uid){return hasPendingChanges(uid)||Boolean(v2Pending())}
 function v2Pending(){try{return V2?.pending()||0}catch{return 0}}
 function v2Refused(){try{return V2?.refused?.()||0}catch{return 0}}
-function clearPrivateCache(uid){if(!uid)return;try{localStorage.removeItem(accountCacheKey(uid));localStorage.removeItem(SESSION_PREFIX+uid);localStorage.removeItem('steroid-rest-v2:'+uid);for(const k of ['nolsprog-v2-reminders:','nolsprog-v2-cycle:','nolsprog-v2-history:','nolsprog-v2-ui:','nolsprog-v2-outbox:','nolsprog-v2-refused:','steroid-v2-workout:','steroid-v2-queue:'])localStorage.removeItem(k+uid)}catch{}}
+function clearPrivateCache(uid){if(!uid)return;try{localStorage.removeItem(accountCacheKey(uid));localStorage.removeItem(SESSION_PREFIX+uid);localStorage.removeItem('steroid-rest-v2:'+uid);for(const k of ['nolsprog-v2-reminders:','nolsprog-v2-cycle:','nolsprog-v2-history:','nolsprog-v2-ui:','nolsprog-v2-outbox:','nolsprog-v2-refused:','nolsprog-v2-upgrade:','steroid-v2-workout:','steroid-v2-queue:'])localStorage.removeItem(k+uid)}catch{}}
 
 const setKey=r=>[r.user_id,r.week_number,r.day_index,r.exercise_id,r.set_number].join('|');
 function persistPending(uid){if(!uid)return;try{const rows=[...pendingSets.values()].filter(r=>r.user_id===uid);if(rows.length)localStorage.setItem(pendingKey(uid),JSON.stringify(rows));else localStorage.removeItem(pendingKey(uid))}catch(e){console.warn('Sauvegarde des séries en attente impossible',e)}}

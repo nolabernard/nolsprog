@@ -13,7 +13,7 @@ function create(ctx){
  const {storage,api,userId,now=()=>Date.now(),uuid=()=>G().crypto.randomUUID(),render=()=>{},notice=()=>{},confirm=async()=>false}=ctx;
  const C=G().SteroidCycle,H=G().SteroidHistory,Rv=G().SteroidReview,UI=G().SteroidUI,Planner=G().SteroidPlanner,Cat=G().SteroidCatalogue;
  const owner=userId||'guest';
- const K={cycle:'nolsprog-v2-cycle:'+owner,history:'nolsprog-v2-history:'+owner,ui:'nolsprog-v2-ui:'+owner,outbox:'nolsprog-v2-outbox:'+owner,refused:'nolsprog-v2-refused:'+owner,deload:'nolsprog-v2-deload:'+owner,proposal:'nolsprog-v2-proposal:'+owner,guide:'nolsprog-v2-guide:'+owner};
+ const K={cycle:'nolsprog-v2-cycle:'+owner,history:'nolsprog-v2-history:'+owner,ui:'nolsprog-v2-ui:'+owner,outbox:'nolsprog-v2-outbox:'+owner,refused:'nolsprog-v2-refused:'+owner,deload:'nolsprog-v2-deload:'+owner,upgrade:'nolsprog-v2-upgrade:'+owner,proposal:'nolsprog-v2-proposal:'+owner,guide:'nolsprog-v2-guide:'+owner};
  const read=(k,d)=>{try{const v=JSON.parse(storage.getItem(k)||'null');return v??d}catch{return d}};
  const write=(k,v)=>{try{storage.setItem(k,JSON.stringify(v))}catch{notice('Espace de stockage plein sur ce téléphone.',true)}};
  const S={cardioLogs:[],cycle:null,workouts:[],setLogs:[],userExercises:[],store:null,view:'home',index:0,sheet:null,rest:null,summary:null,metric:'weight',selected:null,tab:'exercises',open:null,truncated:false,advice:null,proposal:null,nextAnswers:null,picking:null,query:'',creating:false,building:false};
@@ -339,16 +339,16 @@ function create(ctx){
    const left=restLeft();
    // Conseils figés pour la séance : l'historique ne change pas avant la fin.
    if(S.advice?.id!==w.id||S.advice.n!==w.exercises.length||w.exercises.some(e=>!(e.exercise_key in S.advice.map))){const map={};for(const e of w.exercises)map[e.exercise_key]=H.advice(e.plan,S.setLogs,normalWorkouts(),e.exercise_key)||{status:'calibrate',text:'Première fois : trouve ta charge, celle qui te laisse 2 répétitions en réserve.'};S.advice={id:w.id,n:w.exercises.length,map}}
-   const advice=S.advice.map;
-   const light=new Set(read(K.deload,[])).has(w.id);
+   const light=new Set(read(K.deload,[])).has(w.id),intro=!light&&C.introWeek(S.cycle,W());
+   const advice=intro?Object.fromEntries(Object.entries(S.advice.map).map(([k,v])=>[k,v?.status==='increase'?{status:'hold',text:'Semaine de prise en main : garde cette charge et 3 répétitions en réserve. On augmentera la semaine prochaine.'}:v])):S.advice.map;
    // Échauffement : premier exercice de base de la séance, tant qu'aucune série n'est validée.
    const firstBase=items.find(x=>x.plan?.role==='base');let warm=null;
    if(firstBase&&items[S.index]?.id===firstBase.id&&!firstBase.sets.some(x=>x.completed)){const ref=firstBase.sets.find(x=>x.weight!=null)?.weight??last()[firstBase.exercise_key]?.weight;warm={ex:firstBase.id,sets:C.warmup(ref)}}
-   let html=UI.session({tip:S.tip&&w.exercises.some(e=>e.id===S.tip.ex&&e.sets.some(x=>x.set_number===S.tip.set&&!x.completed))?S.tip:null,light,warmup:warm,rate:rateInfo(w),guide:guideStep(),advice,workout:w,index:S.index,hold:S.hold&&holdLeft()!=null?{ex:S.hold.ex,set:S.hold.set,total:S.hold.total,remaining:holdLeft()}:null,elapsed:S.store.elapsedSeconds(),paused:S.store.isPaused(),pausedFor:w.paused_at?Math.round((now()-w.paused_at)/1000):0,rest:left?(()=>{const n=restNext(w);return {remaining:left,total:S.rest?.total||left,next:n,nextText:nextText(n),min:Boolean(S.rest?.min)}})():null,last:last(),userExercises:S.userExercises,pending:pending()});
+   let html=UI.session({tip:S.tip&&w.exercises.some(e=>e.id===S.tip.ex&&e.sets.some(x=>x.set_number===S.tip.set&&!x.completed))?S.tip:null,light,warmup:warm,rate:rateInfo(w),guide:guideStep(),advice,intro,workout:w,index:S.index,hold:S.hold&&holdLeft()!=null?{ex:S.hold.ex,set:S.hold.set,total:S.hold.total,remaining:holdLeft()}:null,elapsed:S.store.elapsedSeconds(),paused:S.store.isPaused(),pausedFor:w.paused_at?Math.round((now()-w.paused_at)/1000):0,rest:left?(()=>{const n=restNext(w);return {remaining:left,total:S.rest?.total||left,next:n,nextText:nextText(n),min:Boolean(S.rest?.min)}})():null,last:last(),userExercises:S.userExercises,pending:pending()});
    const idle=idleMinutes();
    if(idle)html+=UI.idlePrompt(idle);
    else if(S.sheet?.type==='machine'){const e=w.exercises.find(x=>x.id===S.sheet.ex);if(e){const practiced={};for(const r of S.setLogs)if(r.completed)practiced[r.exercise_key]=(practiced[r.exercise_key]||0)+1;
-    const a=answers(),alts=Cat.alternatives(e.exercise_key,{equipment:a.equipment||'gym',avoid:String(a.avoid||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean),exclude:w.exercises.map(x=>x.exercise_key),history:practiced});
+    const a=answers(),alts=Cat.alternatives(e.exercise_key,{equipment:a.equipment||'gym',gear:Array.isArray(a.gear)?a.gear:[],avoid:String(a.avoid||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean),exclude:[...w.exercises.map(x=>x.exercise_key),...(Array.isArray(a.avoidKeys)?a.avoidKeys:[])],history:practiced});
     html+=UI.machineSheet({exercise:e,alternatives:alts,canLater:items[items.length-1]?.id!==e.id,practiced})}}
    else if(S.sheet?.type==='more')html+=UI.moreSheet({restAlert:restAlertState(),exercise:items[S.index],anyDone:w.exercises.some(e=>e.sets.some(s=>s.completed))});
    else if(S.sheet?.type==='howto')html+=UI.howtoSheet({key:S.sheet.key,userExercises:S.userExercises});
@@ -359,6 +359,7 @@ function create(ctx){
   const cardio={target:(S.cycle.cardio||[]).reduce((n,c)=>n+c.minutes*c.per_week,0),minutes:C.cardioWeek(S.cardioLogs,now())};
   let html=UI.home({next,nextTraining:next?.reason==='tomorrow'?C.nextTrainingDay(S.cycle,now()):null,rhythm:C.rhythm(S.cycle,W(),now()),cardio,hasHistory:W().some(x=>x.cycle_id===S.cycle.id&&x.status==='completed'),cycle:S.cycle,progress:C.cycleProgress(S.cycle,W()),minutes:next?minutes(next.session):null,firstName:ctx.firstName?.()||'',dateText:dateText(),weekLine:weekLine(),record:recentRecord(),deload:C.deload(S.cycle,W()),last:lastSession(),week:weekCount(),view:C.weekView(S.cycle,W(),S.setLogs,now()),stats:homeStats(),cycleStatus:C.cycleStatus(S.cycle,W(),now()),active});
   if(!w&&(S.proposal||Rv.due(S.cycle,W(),now())))html=html.replace('<section class="v2-next"',UI.reviewCard({proposal:Boolean(S.proposal)})+'<section class="v2-next"');
+  else if(!w&&upgradeOffered())html=html.replace('<section class="v2-next"',UI.upgradeCard()+'<section class="v2-next"');
   if(S.sheet?.type==='choose')html+=UI.chooser({sessions:S.cycle.sessions,current:next?.session.id});
   if(S.sheet?.type==='recap'){const rs=S.cycle.sessions.find(x=>x.id===S.sheet.session);if(rs)html+=UI.recapSheet({session:rs,minutes:minutes(rs),userExercises:S.userExercises,remaining:Planner.round(S.cycle,W()).remaining,choosing:S.sheet.choosing,planned:next?.session.id})}
   if(S.sheet?.type==='skip'){const sk=S.cycle.sessions.find(x=>x.id===S.sheet.session);if(sk)html+=UI.skipSheet({session:sk})}
@@ -391,7 +392,7 @@ function create(ctx){
   const seen=new Set(alts.map(x=>x.key));
   return [...alts.slice(0,8).map(entry=>({entry})),...Cat.CATALOGUE.filter(x=>!seen.has(x.key)&&x.key!==from).slice(0,Math.max(0,8-alts.length)).map(entry=>({entry}))];
  }
- function programmeHTML(){return UI.programme({reviewAvailable:Boolean(S.cycle)&&Rv.available(S.cycle,W(),now()),cardioOpen:S.cardioOpen,cycleStatus:S.cycle?C.cycleStatus(S.cycle,W(),now()):null,open:[...openSessions],editing:S.edit?Math.max(1,S.edit.ops.length):0,reminders:remState(),cycle:P(),userExercises:S.userExercises,picking:S.picking,query:S.query,results:S.picking?searchResults():[],creating:S.creating})}
+ function programmeHTML(){return UI.programme({reasons:whyNow(),reviewAvailable:Boolean(S.cycle)&&Rv.available(S.cycle,W(),now()),cardioOpen:S.cardioOpen,cycleStatus:S.cycle?C.cycleStatus(S.cycle,W(),now()):null,open:[...openSessions],editing:S.edit?Math.max(1,S.edit.ops.length):0,reminders:remState(),cycle:P(),userExercises:S.userExercises,picking:S.picking,query:S.query,results:S.picking?searchResults():[],creating:S.creating})}
 
  // ----- Programme -----
  function saveCycleExercise(e){later(()=>{if(api&&userId)queueRows({cycle_exercises:[exRow(e)]})})}
@@ -560,6 +561,8 @@ function create(ctx){
    case 'v2-review':if(!S.cycle)return;if(!Rv.available(S.cycle,W(),now())){notice('Le bilan sera disponible pendant la dernière semaine du cycle.');return}if(current()){notice('Termine d’abord ta séance en cours.',true);return}S.view='review';S.sheet=null;break;
    case 'v2-proposal-open':if(!S.proposal)return;S.view='proposal';S.sheet=null;break;
    case 'v2-review-next':if(!S.cycle)return;S.view='next';break;
+   case 'v2-upgrade':if(!S.cycle)return;if(current()){notice('Termine d’abord ta séance en cours.',true);return}proposeNext({upgrade:true});return;
+   case 'v2-upgrade-later':if(S.cycle)write(K.upgrade,S.cycle.id);break;
    case 'v2-review-close':S.view='home';saveUi();break;
    case 'v2-proposal-accept':await acceptProposal();break;
    case 'v2-rem-on':await remRun(()=>Rem.enable({}),'Rappels activés.');return;
@@ -600,6 +603,10 @@ function create(ctx){
   }
   render();
  }
+// ----- Générateur v3 : raisons du programme et passage proposé pour un cycle plus ancien -----
+ const V3='v3.0';
+ function whyNow(){const B=G().SteroidBuilder;if(!B||S.cycle?.engine_version!==V3)return [];return B.explain(S.cycle.answers_snapshot||{})}
+ function upgradeOffered(){return Boolean(G().SteroidBuilder&&S.cycle&&S.cycle.engine_version!==V3&&!S.proposal&&read(K.upgrade,null)!==S.cycle.id&&(G().SteroidBuilder.ENGINE_VERSION===V3))}
 // ----- Bilan et cycle suivant (proposé localement, activé seulement après validation) -----
  const reviewNow=()=>Rv.review(S.cycle,W(),S.setLogs,S.userExercises,now());
  const fallbackAnswers=()=>({...(G().NolsEngine.defaults||{}),...(ctx.answers?.()||{})});
@@ -609,13 +616,14 @@ function create(ctx){
   if(!S.cycle)return false;
   const changes={};for(const k of NEXT_FIELDS)if(form[k]!=null)changes[k]=String(form[k]).trim().slice(0,200);
   const weeks=Math.min(8,Math.max(6,Number(form.weeks)||6));
-  const answers=Rv.nextAnswers(S.cycle,changes,fallbackAnswers());
+  // Nouveau générateur : on part des réponses actuelles du questionnaire, pas de la photographie du cycle.
+  const answers=form.upgrade?Rv.nextAnswers({answers_snapshot:fallbackAnswers()},{},{}):Rv.nextAnswers(S.cycle,changes,fallbackAnswers());
   try{
    const built=G().NolsEngine.buildCycle(answers);
    const next=C.fromEngine({...built,weeks,answers:built.answers||answers},{uuid,startedAt:iso(now())});
    next.status='proposed';next.from_cycle=S.cycle.id;
-   // Le cardio prévu continue dans le cycle suivant.
-   next.cardio=(S.cycle.cardio||[]).map(c=>({id:uuid(),cycle_id:next.id,type:c.type,minutes:c.minutes,per_week:c.per_week}));
+   // Le cardio prévu continue dans le cycle suivant ; sans cardio prévu, celui que propose le générateur.
+   if((S.cycle.cardio||[]).length)next.cardio=S.cycle.cardio.map(c=>({id:uuid(),cycle_id:next.id,type:c.type,minutes:c.minutes,per_week:c.per_week}));
    S.proposal=next;S.nextAnswers=answers;S.nextWeeks=weeks;write(K.proposal,next);S.view='proposal';
   }catch(e){notice('Programme impossible à préparer : '+e.message,true);return false}
   render();return true;
