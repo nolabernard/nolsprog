@@ -329,7 +329,7 @@ function diffText(d){
  return '<span class="v2-diff">=</span>';
 }
 const recordText=(r,ux)=>esc(nameOf(r.key,ux))+' : '+kg(r.weight)+' kg × '+r.reps+(r.kind==='reps'?' (+'+plural(r.delta,'répétition','répétitions')+')':' (+'+kg(r.delta)+' kg)');
-function tabs(tab){return '<div class="v2-seg v2-seg--3" role="group" aria-label="Affichage">'+[['exercises','Exercices'],['sessions','Séances'],['body','Corps']].map(([v,t])=>'<button type="button" data-action="v2-progress-tab" data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+t+'</button>').join('')+'</div>'}
+function tabs(tab){return '<div class="v2-seg v2-seg--3" role="group" aria-label="Affichage">'+[['summary','Résumé'],['sessions','Séances'],['body','Corps']].map(([v,t])=>'<button type="button" data-action="v2-progress-tab" data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+t+'</button>').join('')+'</div>'}
 function sessionsHTML(list,open,userExercises,records){
  const s=open&&list.find(x=>x.id===open);
  if(s){
@@ -352,22 +352,59 @@ function regularityCard(r){
  return '<section class="v2-card v2-regular"><div class="v2-regular-head"><span class="v2-streak-big">'+icon('flame')+'<b>'+r.streak+'</b></span><span><b>'+(r.streak>1?r.streak+' semaines d’affilée':r.streak===1?'1 semaine':'Nouvelle série à lancer')+'</b><small>'+plural(r.days.length,'séance','séances')+' en '+MONTH_NAMES[r.month]+'</small></span></div>'
   +'<div class="v2-cal" role="img" aria-label="Calendrier de '+MONTH_NAMES[r.month]+' : '+plural(r.days.length,'jour entraîné','jours entraînés')+'"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>'+cells+'</div></section>';
 }
-function progress({regularity=null,progress,selected,metric='weight',userExercises=[],cardio=null,tab='exercises',history=null,advice=null,sessions=[],open=null,records=[],truncated=false,cardioList=[],body=''}={}){
- const keys=Object.keys(progress?.byKey||{}).sort((a,b)=>nameOf(a,userExercises).localeCompare(nameOf(b,userExercises),'fr'));
- let html='<section class="v2-progress"><h1 class="v2-hello">Tes progrès</h1>'+regularityCard(regularity)+tabs(tab);
+// Page Progrès : Résumé (dernier record, volume par semaine, régularité, à relancer, détail par muscle), Séances, Corps.
+function progress({regularity=null,progress,selected,metric='weight',userExercises=[],cardio=null,tab='summary',history=null,advice=null,sessions=[],open=null,records=[],truncated=false,cardioList=[],body='',summary=null}={}){
+ let html='<section class="v2-progress"><h1 class="v2-hello">Tes progrès</h1>'+tabs(tab);
  if(tab==='body')return html+body+'</section>';
- if(tab==='sessions')return html+sessionsHTML(sessions,open,userExercises,records)+(open?'':cardioLogs(cardioList))+'</section>';
- html+='<dl class="v2-figures v2-figures--card"><div><b>'+(progress?.totals.sets||0)+'</b> <span>'+((progress?.totals.sets||0)>1?'séries validées':'série validée')+'</span></div><div><b>'+Math.round(progress?.totals.volume||0).toLocaleString('fr-FR')+'</b> <span>kg de volume</span></div></dl>';
- if(!keys.length)return html+'<p class="v2-card v2-empty">Ton graphique apparaîtra après tes premières séries validées.</p>'+cardioBlock(cardio)+'</section>';
- const key=keys.includes(selected)?selected:keys[0],points=progress.byKey[key],rec=history?.key===key&&!truncated?history.record:null;
- html+='<label class="v2-field-label" for="v2-progress-ex">Exercice</label><select id="v2-progress-ex" class="v2-select" data-v2-progress>'+keys.map(k=>'<option value="'+esc(k)+'" '+(k===key?'selected':'')+'>'+esc(nameOf(k,userExercises))+'</option>').join('')+'</select>'
-  +'<div class="v2-seg" role="group" aria-label="Mesure">'+[['weight','Charge max'],['reps','Répétitions'],['volume','Volume']].map(([v,t])=>'<button type="button" data-action="v2-metric" data-metric="'+v+'" aria-pressed="'+(metric===v)+'">'+t+'</button>').join('')+'</div>'
-  +'<div class="v2-card">'+(chart(points,metric)||'<p class="v2-muted">Pas encore de valeur pour cette mesure.</p>')+'<p class="v2-muted">'+plural(points.length,'séance','séances')+(rec?' · Meilleure série : '+kg(rec.weight)+' kg × '+rec.reps:'')+'</p></div>';
- if(advice)html+='<section class="v2-card v2-advice-card"><h2 class="v2-card-title">'+icon('coach','v2-ic v2-ic--sm')+'Prochaine fois</h2><p>'+esc(advice.text)+'</p><p class="v2-muted">Un conseil, pas une obligation : c’est toi qui décides de la charge.</p></section>';
- const entries=history?.key===key?history.entries.slice(0,8):[];
- if(entries.length)html+='<section class="v2-card"><h2 class="v2-card-title">Séance par séance</h2><ul class="v2-compare">'+entries.map(e=>'<li><div><b>'+esc(dayText(e.date))+'</b>'+(e.from?'<small>à la place de '+esc(nameOf(e.from,userExercises))+'</small>':'')+'</div><span>'+e.sets.map(x=>setText(x,e.key)).join(' · ')+'</span>'+diffText(e.diff)+'</li>').join('')+'</ul></section>';
+ if(tab==='sessions')return html+regularityCard(regularity)+sessionsHTML(sessions,open,userExercises,records)+(open?'':cardioLogs(cardioList))+'</section>';
+ const d=summary||{};
+ if(!Object.keys(progress?.byKey||{}).length&&!(d.volume||[]).some(x=>x.volume))return html+'<p class="v2-card v2-empty">Ton résumé apparaîtra après tes premières séries validées.</p>'+gridCard(d.grid)+cardioBlock(cardio)+'</section>';
+ html+=recordHero(d.record,userExercises)+volumeCard(d.volume,d.cycleLine)+gridCard(d.grid)+stalledCard(d.stalled,userExercises);
+ html+=muscleBlock({progress,selected,metric,userExercises,history,advice,truncated,muscles:d.muscles||[],muscle:d.muscle,others:d.others||[]});
  html+='<p class="v2-muted">Seules les séries validées comptent. Un exercice remplacé garde son propre historique.</p>'+cardioBlock(cardio)+'</section>';
  return html;
+}
+const pct=(a,b)=>b>0?Math.round((a-b)/b*100):null;
+function recordHero(r,userExercises){
+ if(!r)return '';
+ const delta=r.kind==='weight'?'+'+kg(r.delta)+' kg par rapport à ton ancien record':'+'+plural(r.delta,'répétition','répétitions')+' à la même charge';
+ return '<section class="v2-record-hero"><span class="v2-record-kicker">Dernier record · '+esc(dayText(r.date))+'</span><span class="v2-record-name">'+esc(nameOf(r.key,userExercises))+'</span><span class="v2-record-value">'+kg(r.weight)+' kg <small>× '+r.reps+'</small></span><span class="v2-record-delta">'+esc(delta)+'</span></section>';
+}
+function volumeCard(weeks=[],line=''){
+ if(!weeks.length||!weeks.some(w=>w.volume))return '';
+ // Tendance sur des semaines complètes : la semaine passée contre celle d'avant (la semaine en cours vient parfois de commencer).
+ const max=Math.max(...weeks.map(w=>w.volume),1),cur=weeks.at(-1),prev=weeks.at(-2),before=weeks.at(-3),p=prev&&before?pct(prev.volume,before.volume):null;
+ const label=t=>{const x=new Date(t);return x.getDate()+(x.getDate()<=7||t===weeks[0].week?' '+MON[x.getMonth()]:'')};
+ return '<section class="v2-card v2-volume"><div class="v2-card-row"><h2 class="v2-card-title">Volume par semaine</h2>'+(p!=null?'<span class="v2-volume-trend'+(p<0?' is-down':'')+'">'+'Semaine passée : '+(p>0?'+':p<0?'−':'')+Math.abs(p)+' %</span>':'')+'</div>'
+  +'<div class="v2-bars" role="img" aria-label="Volume des '+weeks.length+' dernières semaines, cette semaine '+Math.round(cur.volume).toLocaleString('fr-FR')+' kg">'+weeks.map((w,i)=>'<div><span class="'+(i===weeks.length-1?'is-now':'')+'" style="height:'+Math.max(4,Math.round(w.volume/max*96))+'px"></span><small>'+esc(label(w.week))+'</small></div>').join('')+'</div>'
+  +'<p class="v2-muted">Cette semaine : '+Math.round(cur.volume).toLocaleString('fr-FR')+' kg'+(line?' · '+esc(line):'')+'</p></section>';
+}
+// Régularité : une ligne par semaine (lundi → dimanche), les 4 dernières semaines.
+function gridCard(g){
+ if(!g)return '';
+ return '<section class="v2-card v2-grid-card"><div class="v2-card-row"><h2 class="v2-card-title">Régularité</h2><span class="v2-grid-streak">'+(g.streak>1?g.streak+' semaines d’affilée':g.streak===1?'1 semaine':'Nouvelle série à lancer')+'</span></div>'
+  +'<div class="v2-grid" role="img" aria-label="'+plural(g.count,'séance','séances')+' sur les 4 dernières semaines">'+g.weeks.flat().map(c=>'<i class="'+(c.done?'is-done':'')+(c.today?' is-today':'')+(c.future?' is-future':'')+'"></i>').join('')+'</div>'
+  +'<p class="v2-muted">Une ligne par semaine, du lundi au dimanche. Le calendrier du mois est dans Séances.</p></section>';
+}
+function stalledCard(list=[],userExercises){
+ if(!list.length)return '';
+ return '<section class="v2-card v2-stalled"><h2 class="v2-card-title">À relancer</h2><p class="v2-muted">Pas de progrès sur les '+list[0].sessions+' dernières séances.</p><ul>'+list.slice(0,3).map(x=>'<li><span><b>'+esc(nameOf(x.key,userExercises))+'</b><small>'+esc(setText(x.best,x.key))+(x.advice?' · '+esc(x.advice):'')+'</small></span><button type="button" class="v2-link" data-action="v2-progress-ex" data-key="'+esc(x.key)+'">Voir</button></li>').join('')+'</ul></section>';
+}
+// Détail par muscle : pastilles, exercice principal (courbe, mesure, conseil), autres exercices, séance par séance.
+function muscleBlock({progress,selected,metric,userExercises,history,advice,truncated,muscles,muscle,others}){
+ const key=selected;if(!key||!progress?.byKey?.[key])return '';
+ const points=progress.byKey[key],rec=history?.key===key&&!truncated?history.record:null,tm=timed(key),noWeight=!points.some(p=>p.weight!=null);
+ if(noWeight&&metric==='weight')metric='reps'; // exercice sans charge : la courbe des répétitions
+ let h='<h2 class="v2-section-title" id="v2-par-muscle">Par muscle</h2><div class="v2-chips" role="group" aria-label="Muscle">'+muscles.map(m=>'<button type="button" data-action="v2-muscle" data-muscle="'+esc(m)+'" aria-pressed="'+(m===muscle)+'">'+esc(m)+'</button>').join('')+'</div>';
+ const first=points[0],last=points.at(-1),dw=first&&last&&first.weight!=null&&last.weight!=null&&points.length>1?Number((last.weight-first.weight).toFixed(2)):null;
+ h+='<section class="v2-card v2-muscle-ex"><div class="v2-card-row"><span><b class="v2-muscle-name">'+esc(nameOf(key,userExercises))+'</b><small class="v2-muted">'+(rec?'Meilleure série : '+esc(rec.weight!=null&&!tm?kg(rec.weight)+' kg × '+rec.reps:setText(rec,key)):plural(points.length,'séance','séances'))+'</small></span>'+(dw?'<span class="v2-volume-trend'+(dw<0?' is-down':'')+'">'+(dw>0?'+':'−')+kg(Math.abs(dw))+' kg</span>':'')+'</div>'
+  +(tm||noWeight?'':'<div class="v2-seg" role="group" aria-label="Mesure">'+[['weight','Charge'],['reps','Répétitions'],['volume','Volume']].map(([v,t])=>'<button type="button" data-action="v2-metric" data-metric="'+v+'" aria-pressed="'+(metric===v)+'">'+t+'</button>').join('')+'</div>')
+  +(chart(points,tm?'reps':metric)||'<p class="v2-muted">Pas encore de valeur pour cette mesure.</p>')
+  +(advice?'<div class="v2-advice-inline">'+icon('coach','v2-ic v2-ic--sm')+'<p><b>Prochaine fois :</b> '+esc(advice.text)+'</p></div>':'')+'</section>';
+ if(others.length)h+='<section class="v2-card v2-others"><h2 class="v2-card-title">Autres exercices'+(muscle?' · '+esc(muscle.toLowerCase()):'')+'</h2>'+others.map(o=>'<button type="button" class="v2-other" data-action="v2-progress-ex" data-key="'+esc(o.key)+'"><span>'+esc(nameOf(o.key,userExercises))+'</span><b>'+esc(o.best?setText(o.best,o.key):'—')+'</b></button>').join('')+'</section>';
+ const entries=history?.key===key?history.entries.slice(0,5):[];
+ if(entries.length)h+='<section class="v2-card"><h2 class="v2-card-title">Séance par séance</h2><ul class="v2-compare">'+entries.map(e=>'<li><div><b>'+esc(dayText(e.date))+'</b>'+(e.from?'<small>à la place de '+esc(nameOf(e.from,userExercises))+'</small>':'')+'</div><span>'+e.sets.map(x=>setText(x,e.key)).join(' · ')+'</span>'+diffText(e.diff)+'</li>').join('')+'</ul></section>';
+ return h;
 }
 
 // ----- Bilan de fin de cycle (lot 6) -----

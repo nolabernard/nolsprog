@@ -104,5 +104,34 @@ function advice(plan,setLogs,workouts,key){
  return {status:'increase',weight:next,text:max+' répétitions partout à '+fr(w)+' kg : tente '+fr(next)+' kg si la technique reste propre.'};
 }
 
-return {sessions,exercise,records,newRecords,latestRecord,advice,increment,best};
+// ----- Page Progrès (résumé) -----
+// Lundi 0 h (heure locale) de la semaine de t.
+function weekOf(t){const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7)).getTime()}
+// Volume (charge × répétitions des séries validées avec charge) des `weeks` dernières semaines, la plus ancienne d'abord.
+function weeklyVolume(setLogs,workouts,now,weeks=6){
+ const when=new Map(done(workouts).map(w=>[w.id,Date.parse(dateOf(w))])),cur=weekOf(now),out=[];
+ for(let i=weeks-1;i>=0;i--){const d=new Date(cur);d.setDate(d.getDate()-7*i);out.push({week:d.getTime(),volume:0})}
+ for(const r of setLogs||[]){
+  if(!r?.completed||!when.has(r.workout_id))continue;const w=num(r.weight),reps=num(r.reps);if(w==null||reps==null)continue;
+  const wk=weekOf(when.get(r.workout_id)),slot=out.find(x=>x.week===wk);if(slot)slot.volume+=w*reps;
+ }
+ for(const x of out)x.volume=Math.round(x.volume);
+ return out;
+}
+// À relancer : exercice travaillé ces 3 dernières semaines, dont les 2 dernières séances ne battent pas celle d'avant
+// (ni plus de charge, ni plus de répétitions à charge égale). Le plus récent d'abord.
+function stalled(setLogs,workouts,now,{sessions=3,days=21}={}){
+ const list=done(workouts),by=grouped(setLogs,new Set(list.map(w=>w.id))),per=new Map();
+ for(const w of list)for(const e of listOf(by.get(w.id))){const b=best(e.sets);if(!b)continue;let a=per.get(e.key);if(!a)per.set(e.key,a=[]);a.push({date:dateOf(w),best:b})}
+ const better=(x,y)=>(x.weight??-1)>(y.weight??-1)||((x.weight??-1)===(y.weight??-1)&&x.reps>y.reps);
+ const out=[];
+ for(const [key,a] of per){
+  if(a.length<sessions)continue;const last=a.slice(-sessions),ref=last[0].best,recent=last.at(-1);
+  if(now-Date.parse(recent.date)>days*864e5)continue;
+  if(last.slice(1).some(x=>better(x.best,ref)))continue;
+  out.push({key,best:recent.best,sessions,date:recent.date});
+ }
+ return out.sort((x,y)=>Date.parse(y.date)-Date.parse(x.date));
+}
+return {sessions,exercise,records,newRecords,latestRecord,advice,increment,best,weeklyVolume,stalled,weekOf};
 });

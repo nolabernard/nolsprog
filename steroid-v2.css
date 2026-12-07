@@ -931,6 +931,47 @@ html.theme-dark .v2-guide-count,html.theme-dark .v2-guide .v2-guide-hint,html.th
 .body-days button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:.8rem}
 .body-days button[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 
+/* Progrès · Résumé (proposition D) : record, volume par semaine, régularité, à relancer, détail par muscle. */
+.v2-card-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px}
+.v2-card-row .v2-card-title{white-space:nowrap}
+.v2-card-row .v2-card-title{margin:0}
+.v2-record-hero{display:flex;flex-direction:column;gap:6px;margin:14px 0;padding:20px;border-radius:24px;background:var(--accent);color:var(--accent-text);box-shadow:0 14px 34px rgba(7,53,40,.18)}
+.v2-record-kicker{font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#B8F36B}
+.v2-record-name{font-size:17px;font-weight:700}
+.v2-record-value{font-family:Archivo,Inter,sans-serif;font-weight:900;font-size:clamp(40px,12vw,52px);line-height:1;letter-spacing:-1px}
+.v2-record-value small{font-size:.5em;opacity:.8}
+.v2-record-delta{font-size:14px;opacity:.85}
+.v2-volume-trend{flex:none;font-size:13px;font-weight:800;color:var(--accent);background:var(--raised);padding:5px 9px;border-radius:999px}
+.v2-volume-trend.is-down{color:var(--muted)}
+.v2-bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:120px;margin:12px 0 4px}
+.v2-bars>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}
+.v2-bars span{width:100%;background:var(--raised);border-radius:8px}
+.v2-bars span.is-now{background:var(--accent)}
+.v2-bars small{font-size:11px;color:var(--muted);white-space:nowrap}
+.v2-grid-streak{font-size:13px;font-weight:800;color:var(--accent)}
+.v2-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0 8px}
+.v2-grid i{height:18px;border-radius:5px;background:var(--raised)}
+.v2-grid i.is-done{background:var(--accent)}
+.v2-grid i.is-future{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.v2-grid i.is-today{box-shadow:inset 0 0 0 2px var(--accent)}
+.v2-grid i.is-done.is-today{box-shadow:inset 0 0 0 2px #B8F36B}
+.v2-stalled ul{list-style:none;margin:8px 0 0;padding:0}
+.v2-stalled li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.v2-stalled li span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.v2-stalled li small{font-size:13px;color:var(--muted)}
+.v2-stalled .v2-link{min-height:44px;flex:none}
+.v2-section-title{margin:22px 0 10px;font-size:18px;font-weight:800}
+.v2-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.v2-chips button{min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.v2-chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-text);font-weight:800}
+.v2-chips button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.v2-muscle-ex .v2-card-row span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.v2-muscle-name{font-size:16px}
+.v2-muscle-ex .v2-seg{margin:12px 0}
+.v2-advice-inline{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:12px;border-radius:14px;background:var(--raised)}
+.v2-advice-inline p{margin:0;font-size:14px;line-height:1.4}
+.v2-other{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;padding:0;border:0;border-top:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.v2-other:first-of-type{border-top:0}
 /* Barre du bas uniforme : les 3 libellés sur la même ligne, le rond « Aujourd'hui » au-dessus de son libellé, sans le toucher. */
 .shell:not(.immersive-shell) .tabbar button{position:relative}
 .shell:not(.immersive-shell) .tabbar button .tab-label{position:absolute;left:0;right:0;bottom:6px;line-height:14px;font-size:11px!important;text-align:center}
