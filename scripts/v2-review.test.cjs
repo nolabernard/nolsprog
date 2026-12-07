@@ -60,3 +60,33 @@ d=make(12);r=R.review(cycle,d.workouts,d.logs,[],start+9*7*DAY);assert(!r.improv
 const legacy={...cycle,answers_snapshot:{},sessions_per_week:4};
 const na=R.nextAnswers(legacy,{},{goal:'strength',duration:'75',daysCount:'3'});assert.equal(na.goal,'strength');assert.equal(na.duration,'75');assert.equal(na.daysCount,'4');
 console.log('v2-review : ok');
+
+// Générateur v3 (tâche 5) : le bilan prépare les changements du cycle suivant.
+{
+ globalThis.SteroidBuilder=require('../program-builder.js');
+ const B=globalThis.SteroidBuilder,E=globalThis.NolsEngine,C=globalThis.SteroidCatalogue;
+ const {workouts,logs}=make(18,{sub:true,progress:false});
+ const r=R.review(cycle,workouts,logs,[],start+40*DAY);
+ assert.deepEqual(r.feedback.avoidSoft,['hack-squat'],'remplacé 2 fois ou plus');
+ assert(r.feedback.stale.includes('developpe-couche-barre'),'sans progrès');
+ assert(r.changes.some(t=>/Hack squat/.test(t)));
+ // Exercice remplacé : absent du cycle suivant ; exercice qui stagne : une variante passe devant.
+ const a={...E.defaults,daysCount:'3',days:[0,2,4]};
+ const keys=c=>c.sessions.flatMap(s=>s.exercises.map(e=>e.key));
+ const plain=B.buildCycle(a),withFb=B.buildCycle({...a,feedback:{avoidSoft:keys(plain).slice(0,1),stale:[],volume:0}});
+ assert(!keys(withFb).includes(keys(plain)[0]),'exercice remplacé écarté');
+ // Beaucoup de séries « Dur » : volume plus bas.
+ const hard=make(18);for(const l of hard.logs)l.rir=0;
+ const rh=R.review(cycle,hard.workouts,hard.logs,[],start+40*DAY);assert.equal(rh.feedback.volume,-1);
+ const sets=c=>c.sessions.flatMap(s=>s.exercises).reduce((n,e)=>n+e.sets,0);
+ assert(sets(B.buildCycle({...a,level:'advanced',feedback:{avoidSoft:[],stale:[],volume:-1}}))<sets(B.buildCycle({...a,level:'advanced'})),'volume plus bas');
+ // Aucune donnée : feedback vide, cycle identique à celui sans feedback.
+ const empty=R.review(cycle,[],[],[],start+40*DAY);
+ assert.deepEqual(empty.feedback,{avoidSoft:[],stale:[],volume:0});assert.deepEqual(empty.changes,[]);
+ assert.equal(JSON.stringify(B.buildCycle({...a,feedback:empty.feedback}).sessions),JSON.stringify(B.buildCycle(a).sessions));
+ delete globalThis.SteroidBuilder;
+ console.log('v2-review : bilan → cycle suivant ok');
+}
+{const B=require('../program-builder.js'),E=globalThis.NolsEngine;
+ const why=B.explain({...E.defaults,feedback:{avoidSoft:['hack-squat'],stale:['pec-deck'],volume:-1}}).filter(r=>r.topic==='feedback');
+ assert.equal(why.length,3,'raisons du bilan');}

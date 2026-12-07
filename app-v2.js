@@ -618,6 +618,8 @@ function create(ctx){
   const weeks=Math.min(8,Math.max(6,Number(form.weeks)||6));
   // Nouveau générateur : on part des réponses actuelles du questionnaire, pas de la photographie du cycle.
   const answers=form.upgrade?Rv.nextAnswers({answers_snapshot:fallbackAnswers()},{},{}):Rv.nextAnswers(S.cycle,changes,fallbackAnswers());
+  // Bilan → cycle suivant : exercices remplacés ou qui stagnent, volume. Un passage au nouveau générateur part sans historique.
+  if(form.upgrade)delete answers.feedback;else answers.feedback=reviewNow().feedback;
   try{
    const built=G().NolsEngine.buildCycle(answers);
    const next=C.fromEngine({...built,weeks,answers:built.answers||answers},{uuid,startedAt:iso(now())});

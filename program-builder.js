@@ -254,6 +254,10 @@ function reasons(nd,a,choice,cardioPlan,tg){
  const av=b.ctx.avoid;if(av.keys.size||av.texts.length)add('avoid','Les exercices que tu as demandé d’éviter ne sont pas dans le programme.');
  if(nd.lowImpact)add('impact','Mouvements doux pour les articulations privilégiés.');
  if(a.equipment&&a.equipment!=='gym'&&list(a.gear).length)add('gear','Exercices choisis avec ton matériel : '+list(a.gear).map(g=>({banc:'banc','barre-traction':'barre de traction',elastiques:'élastiques'}[g])).filter(Boolean).join(', ')+'.');
+ const fb=a.feedback||{};
+ if(list(fb.avoidSoft).length)add('feedback','Exercices souvent remplacés au dernier cycle : mis de côté quand une autre option existe.');
+ if(list(fb.stale).length)add('feedback','Exercices qui stagnaient : une variante passe devant pour relancer la progression.');
+ if(fb.volume===-1)add('feedback','Un peu moins de séries : beaucoup de séries notées « Dur » au dernier cycle.');
  for(const c of cardioPlan)add('cardio','Cardio : '+c.per_week+' × '+c.minutes+' min de '+(c.type==='velo'?'vélo':'marche')+' par semaine, pour ton objectif.');
  return r;
 }
