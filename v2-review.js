@@ -63,7 +63,14 @@ function review(cycle,workouts,setLogs,userExercises=[],now=Date.now()){
   recommendation={code:'change',title:'Changer de méthode',text:'Tu as été régulier mais tes charges stagnent. Une nouvelle méthode relance la progression.',changes:{method:alt}};
  }
  else recommendation={code:'keep',title:'Garder la méthode',text:share>=0.5?'Régulier et en progrès : on garde la même méthode pour un nouveau cycle.':'Bonne régularité : on garde la méthode et on vise la progression sur les exercices qui stagnent.',changes:{}};
- return {done,planned:plan,weeks,regularity,evolutions,strengths,improve,rpe,hard,recommendation};
+ // Générateur v3 : ce que le cycle suivant change à partir des vraies séances (jamais appliqué sans validation).
+ const avoidSoft=Object.entries(subs).filter(([,c])=>c>=2).map(([k])=>k).sort();
+ const stale=evolutions.filter(e=>!e.progress&&e.sessions>=3).map(e=>e.key).filter(k=>!avoidSoft.includes(k)).sort();
+ const feedback={avoidSoft,stale,volume:hard!=null&&hard>=40?-1:0},changes=[];
+ for(const k of avoidSoft)changes.push(nameOf(k,userExercises)+' : remplacé '+subs[k]+' fois, un autre exercice prend sa place.');
+ for(const k of stale)changes.push(nameOf(k,userExercises)+' : sans progrès, une variante passe devant.');
+ if(feedback.volume)changes.push('Un peu moins de séries : beaucoup de séries notées « Dur ».');
+ return {done,planned:plan,weeks,regularity,evolutions,strengths,improve,rpe,hard,recommendation,feedback,changes};
 }
 
 // Réponses du cycle suivant : photographie du cycle en cours + changements. Le cycle en cours n'est jamais modifié.
