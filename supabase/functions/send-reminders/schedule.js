@@ -17,4 +17,15 @@ export function isDue(sub, now, trainedDates = []) {
   if (sub.last_sent_on === l.date) return false;
   return !trainedDates.includes(l.date);
 }
+// Rappel photo dû : jour et heure choisis (fenêtre de 15 min), pas déjà envoyé, pas de suivi du corps ce jour-là.
+// Indépendant du rappel de séance (enabled ne concerne que la séance).
+export function isPhotoDue(sub, now, checkinDates = []) {
+  if (!sub || sub.photo_day == null) return false;
+  const l = localParts(now, safeZone(sub.timezone || 'Europe/Paris'));
+  if (Number(sub.photo_day) !== l.day) return false;
+  const target = Number(sub.photo_hour ?? 7) * 60 + Number(sub.photo_minute ?? 30);
+  if (l.minutes < target || l.minutes >= target + WINDOW_MIN) return false;
+  if (sub.photo_last_sent_on === l.date) return false;
+  return !checkinDates.includes(l.date);
+}
 export function localDate(ms, tz) { return localParts(ms, safeZone(tz || 'Europe/Paris')).date; }

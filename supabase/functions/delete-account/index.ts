@@ -1,6 +1,7 @@
 // STEROID — suppression du compte de l'utilisateur connecté (exigée par l'App Store et Google Play).
 // POST + Authorization: Bearer <jeton utilisateur> + { confirm: "SUPPRIMER" }.
-// Toutes les données du compte sont effacées par cascade (clés étrangères sur auth.users), plus les copies de la sauvegarde.
+// Toutes les données du compte sont effacées par cascade (clés étrangères sur auth.users), plus les copies de la sauvegarde
+// et les photos du suivi du corps (espace de stockage privé).
 // Aucun secret dans le dépôt : la clé de service est fournie par Supabase.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -23,6 +24,15 @@ async function handle(req: Request): Promise<Response> {
     // Alertes de repos en attente pour ses appareils.
     const { data: subs } = await db.from("push_subscriptions").select("id").eq("user_id", uid);
     for (const s of subs || []) await db.from("push_config").delete().eq("key", "rest:" + s.id);
+    // Photos du suivi du corps : <uid>/<date>/<pose>.jpg dans l'espace privé (les lignes partent par cascade).
+    const bucket = db.storage.from("body-photos");
+    const { data: days, error: le } = await bucket.list(uid, { limit: 1000 });
+    if (le) throw le;
+    for (const d of days || []) {
+      const { data: files } = await bucket.list(uid + "/" + d.name, { limit: 100 });
+      const paths = (files || []).map(f => uid + "/" + d.name + "/" + f.name);
+      if (paths.length) { const { error: re } = await bucket.remove(paths); if (re) throw re; }
+    }
     const { error: be } = await db.rpc("delete_user_backup", { uid });
     if (be) throw be;
     const { error } = await db.auth.admin.deleteUser(uid);

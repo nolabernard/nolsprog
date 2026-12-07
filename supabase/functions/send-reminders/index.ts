@@ -1,14 +1,14 @@
 // STEROID — envoi des rappels (notifications web).
 // GET  ?vapid=1                 → clé publique d'envoi (créée au premier appel, gardée dans public.push_config).
 // POST + x-cron-secret          → appel programmé toutes les 15 min : envoie les rappels dus.
-// POST + Authorization: Bearer  → { action: 'save', sub } / { action: 'remove', endpoint } / { test: true } pour l'utilisateur connecté.
+// POST + Authorization: Bearer  → { action: 'save', sub (dont photo_day, photo_hour, photo_minute : rappel photo) } / { action: 'remove', endpoint } / { test: true } pour l'utilisateur connecté.
 //                                  { action: 'rest', endpoint, at, next, title?, body? } / { action: 'rest-cancel', endpoint } : alerte de fin de repos ou de tenue
 //                                  (envoyée quand l'app passe en arrière-plan pendant un repos, annulée à son retour).
 // Aucun secret dans le dépôt : la clé de service est fournie par Supabase, les autres valeurs vivent dans la base.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
-import { isDue, localDate } from "./schedule.js";
+import { isDue, isPhotoDue, localDate } from "./schedule.js";
 
 // Site web et applications natives (Capacitor : capacitor://localhost sur iOS, https://localhost sur Android).
 const ORIGINS = ["https://nolabernard.github.io", "capacitor://localhost", "https://localhost"];
@@ -32,8 +32,9 @@ async function vapid() {
   return pub!;
 }
 
-type Sub = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; enabled: boolean; hour: number; minute: number; days: number[]; timezone: string; last_sent_on: string | null };
+type Sub = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; enabled: boolean; hour: number; minute: number; days: number[]; timezone: string; last_sent_on: string | null; photo_day: number | null; photo_hour: number; photo_minute: number; photo_last_sent_on: string | null };
 const MESSAGE = { title: "STEROID", body: "C’est l’heure de ta séance. Ta prochaine séance t’attend.", url: "/nolsprog/" };
+const PHOTO = { title: "STEROID", body: "C’est le jour de ta photo : à jeun, face, côté, dos. Note aussi ton poids.", url: "/nolsprog/", tag: "steroid-photo" };
 
 async function send(sub: Sub, payload: Record<string, unknown> = MESSAGE, ttl = 3600) {
   try {
@@ -51,7 +52,8 @@ async function send(sub: Sub, payload: Record<string, unknown> = MESSAGE, ttl = 
 async function runSchedule() {
   await vapid();
   const now = Date.now();
-  const { data: subs, error } = await db.from("push_subscriptions").select("*").eq("enabled", true);
+  // Rappel de séance activé, ou rappel photo choisi (indépendants).
+  const { data: subs, error } = await db.from("push_subscriptions").select("*").or("enabled.eq.true,photo_day.not.is.null");
   if (error) throw error;
   const list = (subs || []) as Sub[];
   // Séances faites (avec au moins une série) ou passées dans les dernières 36 h : pas de rappel ce jour-là.
@@ -74,8 +76,21 @@ async function runSchedule() {
       trained.set(w.user_id, [...(trained.get(w.user_id) || []), localDate(Date.parse(w.started_at || w.ended_at), tz)]);
     }
   }
-  const result = { due: 0, sent: 0, gone: 0, error: 0 };
+  // Suivi du corps déjà fait (aujourd'hui ou hier selon le fuseau) : pas de rappel photo ce jour-là.
+  const checked = new Map<string, string[]>();
+  const photoUsers = [...new Set(list.filter(s => s.photo_day != null).map(s => s.user_id))];
+  if (photoUsers.length) {
+    const since = new Date(now - 36 * 3600e3).toISOString().slice(0, 10);
+    const { data: cs } = await db.from("body_checkins").select("user_id, taken_on").gte("taken_on", since).in("user_id", photoUsers);
+    for (const c of cs || []) checked.set(c.user_id, [...(checked.get(c.user_id) || []), String(c.taken_on)]);
+  }
+  const result = { due: 0, sent: 0, gone: 0, error: 0, photo: 0 };
   for (const s of list) {
+    if (isPhotoDue(s, now, checked.get(s.user_id) || [])) {
+      const r = await send(s, PHOTO);
+      if (r === "sent") { result.photo++; await db.from("push_subscriptions").update({ photo_last_sent_on: localDate(now, s.timezone) }).eq("id", s.id); }
+      if (r === "gone") continue;
+    }
     if (!isDue(s, now, trained.get(s.user_id) || [])) continue;
     result.due++;
     const r = await send(s);
@@ -125,7 +140,11 @@ function validSub(s: Record<string, unknown>) {
     if (!p256dh || p256dh.length > 200 || !auth || auth.length > 100) return null;
     let timezone = String(s.timezone || "Europe/Paris").slice(0, 64);
     try { new Intl.DateTimeFormat("en-GB", { timeZone: timezone }); } catch { timezone = "Europe/Paris"; }
-    return { endpoint: String(s.endpoint), p256dh, auth, enabled: s.enabled !== false, hour, minute, days, timezone };
+    // Rappel photo : jour 0–6 ou null (aucun), heure et quart d'heure.
+    const pd = s.photo_day == null || s.photo_day === "" ? null : Number(s.photo_day);
+    const ph = Number(s.photo_hour ?? 7), pm = Number(s.photo_minute ?? 30);
+    if ((pd !== null && (!Number.isInteger(pd) || pd < 0 || pd > 6)) || !Number.isInteger(ph) || ph < 0 || ph > 23 || ![0, 15, 30, 45].includes(pm)) return null;
+    return { endpoint: String(s.endpoint), p256dh, auth, enabled: s.enabled !== false, hour, minute, days, timezone, photo_day: pd, photo_hour: ph, photo_minute: pm };
   } catch { return null; }
 }
 
