@@ -16,7 +16,7 @@ function create(ctx){
  const K={cycle:'nolsprog-v2-cycle:'+owner,history:'nolsprog-v2-history:'+owner,ui:'nolsprog-v2-ui:'+owner,outbox:'nolsprog-v2-outbox:'+owner,refused:'nolsprog-v2-refused:'+owner,deload:'nolsprog-v2-deload:'+owner,upgrade:'nolsprog-v2-upgrade:'+owner,proposal:'nolsprog-v2-proposal:'+owner,guide:'nolsprog-v2-guide:'+owner};
  const read=(k,d)=>{try{const v=JSON.parse(storage.getItem(k)||'null');return v??d}catch{return d}};
  const write=(k,v)=>{try{storage.setItem(k,JSON.stringify(v))}catch{notice('Espace de stockage plein sur ce téléphone.',true)}};
- const S={cardioLogs:[],cycle:null,workouts:[],setLogs:[],userExercises:[],store:null,view:'home',index:0,sheet:null,rest:null,summary:null,metric:'weight',selected:null,tab:'exercises',open:null,truncated:false,advice:null,proposal:null,nextAnswers:null,picking:null,query:'',creating:false,building:false};
+ const S={cardioLogs:[],cycle:null,workouts:[],setLogs:[],userExercises:[],store:null,view:'home',index:0,sheet:null,rest:null,summary:null,metric:'weight',selected:null,muscle:null,tab:'summary',open:null,truncated:false,advice:null,proposal:null,nextAnswers:null,picking:null,query:'',creating:false,building:false};
  let ui=read(K.ui,{lastAction:null,rest:null,view:'home',index:0});
  let refusedList=read(K.refused,[]); // modifications refusées par le serveur : gardées, affichées, à réessayer ou ignorer
  let outbox=read(K.outbox,[]); // lignes de programme à envoyer (cycles, séances, exercices prévus, exercices perso)
@@ -35,6 +35,7 @@ function create(ctx){
   write(K.cycle,S.cycle);
   write(K.history,{truncated:S.truncated||S.setLogs.length>5000||S.workouts.length>500,workouts:S.workouts.slice(0,500),setLogs:S.setLogs.slice(0,5000),userExercises:S.userExercises,cardioLogs:S.cardioLogs.slice(0,1000)});
  }
+ const plural=(n,one,many)=>n+' '+(n>1?many:one);
  function queueRows(rows){
   for(const [table,list] of Object.entries(rows))for(const row of list){
    const i=outbox.findIndex(x=>!x.op&&x.table===table&&x.row.id===row.id&&x.row.key===row.key);
@@ -94,7 +95,6 @@ function create(ctx){
   write(K.refused,refusedList);
   notice(refusedList.length?plural(refusedList.length,'modification toujours refusée','modifications toujours refusées')+'.':(sent?'Tout est envoyé.':''),refusedList.length>0);
  }
- const plural=(n,one,many)=>n+' '+(n>1?many:one);
  const LABEL={cycles:'programme',cycle_sessions:'séance prévue',cycle_exercises:'exercice prévu',user_exercises:'exercice perso',workouts:'séance',workout_exercises:'exercice de séance',workout_set_logs:'série'};
  async function adoptServerCycle(){
   const mine=S.cycle,ids=new Set([mine.id,...mine.sessions.map(x=>x.id),...mine.sessions.flatMap(x=>x.exercises.map(e=>e.id)),...(mine.cardio||[]).map(c=>c.id)]);
@@ -378,12 +378,37 @@ function create(ctx){
  // Dernier record des 14 derniers jours, affiché sur l'accueil.
  function recentRecord(){const r=H.latestRecord(S.setLogs,W(),{truncated:S.truncated});if(!r||now()-Date.parse(r.date)>14*24*3600e3)return null;return 'Record récent : '+C.nameOf(r.key,S.userExercises)+', '+Number(r.weight).toLocaleString('fr-FR')+' kg × '+r.reps}
  function statsHTML(){return statsBody()+cardioSheetHTML()}
+ // Page Progrès : le résumé (record, volume, régularité, à relancer) puis le détail par muscle.
+ const MUSCLE_ORDER=['Pectoraux','Dos','Jambes','Épaules','Bras','Abdominaux'];
+ function muscleOfKey(key){return Cat.byKey(key)?.muscle||S.userExercises.find(u=>u.key===key)?.muscle||'Autres'}
+ function progressGrid(){
+  const day=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+  const doneDays=new Set(W().filter(w=>w.status==='completed').map(w=>day(Date.parse(w.started_at||w.ended_at))).filter(Number.isFinite));
+  const today=day(now()),start=H.weekOf(now()),weeks=[];let count=0;
+  for(let k=3;k>=0;k--){const row=[];for(let i=0;i<7;i++){const d=new Date(start);d.setDate(d.getDate()-7*k+i);const t=d.getTime(),done=doneDays.has(t);if(done)count++;row.push({done,today:t===today,future:t>today})}weeks.push(row)}
+  return {weeks,count,streak:regularity().streak};
+ }
+ function progressSummary(prog){
+  const keys=Object.keys(prog.byKey),lastDate=k=>Date.parse(prog.byKey[k].at(-1)?.date)||0;
+  const muscles=[...new Set(keys.map(muscleOfKey))].sort((a,b)=>(MUSCLE_ORDER.indexOf(a)+1||99)-(MUSCLE_ORDER.indexOf(b)+1||99));
+  // Par défaut : le dernier exercice travaillé avec une charge (une courbe parlante), sinon le dernier tout court.
+  const weighted=k=>prog.byKey[k].some(p=>p.weight!=null);
+  const recent=[...keys].sort((a,b)=>(weighted(b)-weighted(a))||lastDate(b)-lastDate(a))[0];
+  const muscle=muscles.includes(S.muscle)?S.muscle:recent?muscleOfKey(recent):null;
+  const mine=keys.filter(k=>muscleOfKey(k)===muscle).sort((a,b)=>(weighted(b)-weighted(a))||prog.byKey[b].length-prog.byKey[a].length||lastDate(b)-lastDate(a));
+  const key=mine.includes(S.selected)?S.selected:mine[0]||null;
+  const best=k=>{const r=H.exercise(k,S.setLogs,W()).record;if(r)return r;const p=prog.byKey[k].at(-1);return p?{weight:p.weight,reps:p.reps}:null};
+  const plans=(S.cycle?.sessions||[]).flatMap(x=>x.exercises);
+  const stalled=H.stalled(S.setLogs,W(),now()).map(x=>{const plan=plans.find(e=>e.exercise_key===x.key);return {...x,advice:plan?H.advice(plan,S.setLogs,normalWorkouts(),x.key)?.text:null}});
+  const inCycle=S.cycle?W().filter(w=>w.cycle_id===S.cycle.id&&w.status==='completed').length:0,planned=S.cycle?Rv.planned(S.cycle):0;
+  return {key,summary:{record:H.latestRecord(S.setLogs,W(),{truncated:S.truncated}),volume:H.weeklyVolume(S.setLogs,W(),now(),6),grid:progressGrid(),stalled,
+   cycleLine:planned?plural(inCycle,'séance','séances')+' sur '+planned+' dans ce cycle':'',muscles,muscle,others:mine.filter(k=>k!==key).map(k=>({key:k,best:best(k)}))}};
+ }
  function statsBody(){
-  const prog=C.progress(S.setLogs,W()),keys=Object.keys(prog.byKey);
-  const key=keys.includes(S.selected)?S.selected:keys.sort((a,b)=>C.nameOf(a,S.userExercises).localeCompare(C.nameOf(b,S.userExercises),'fr'))[0];
+  const prog=C.progress(S.setLogs,W()),{key,summary}=S.tab==='summary'?progressSummary(prog):{key:null,summary:null};
   const titles={};for(const x of S.cycle?.sessions||[])titles[x.id]=x.title;
   const plan=(S.cycle?.sessions||[]).flatMap(x=>x.exercises).find(e=>e.exercise_key===key);
-  return UI.progress({regularity:regularity(),progress:prog,selected:S.selected,metric:S.metric,userExercises:S.userExercises,cardio:C.cardioProgress(S.cardioLogs,now()),
+  return UI.progress({regularity:regularity(),progress:prog,selected:key,metric:S.metric,userExercises:S.userExercises,cardio:C.cardioProgress(S.cardioLogs,now()),summary,
    cardioList:S.tab==='sessions'?[...S.cardioLogs].sort((a,b)=>String(b.done_on).localeCompare(String(a.done_on))):[],tab:S.tab,history:key?H.exercise(key,S.setLogs,W()):null,advice:key&&plan?H.advice(plan,S.setLogs,normalWorkouts(),key):null,
    sessions:S.tab==='sessions'?H.sessions(W(),S.setLogs,{titles,cardioLogs:S.cardioLogs}):[],body:S.tab==='body'?(ctx.body?.()?.html({reminders:remState()})||''):'',open:S.open,records:S.open?H.newRecords(S.open,S.setLogs,W(),{truncated:S.truncated}):[],truncated:S.truncated});
  }
@@ -574,7 +599,9 @@ function create(ctx){
    case 'v2-rem-off':await remRun(()=>Rem.disable(),'Rappels désactivés sur ce téléphone.');return;
    case 'v2-rem-test':await remRun(()=>Rem.test(),n=>n?'Essai envoyé : la notification arrive dans quelques secondes.':'Aucun appareil abonné pour l’instant.');return;
    case 'v2-rem-day':{if(!Rem)return;const st=Rem.state(),day=Number(d.day);const days=st.days.includes(day)?st.days.filter(x=>x!==day):[...st.days,day];await remRun(()=>Rem.update({days}));return}
-   case 'v2-progress-tab':S.tab=['sessions','body'].includes(d.tab)?d.tab:'exercises';S.open=null;break;
+   case 'v2-progress-tab':S.tab=['sessions','body'].includes(d.tab)?d.tab:'summary';S.open=null;break;
+   case 'v2-muscle':S.muscle=d.muscle||null;S.selected=null;break;
+   case 'v2-progress-ex':S.selected=d.key||null;S.muscle=muscleOfKey(d.key);break;
    case 'v2-body-rem-on':await remRun(()=>Rem.photo({day:0}),'Rappel photo activé : chaque lundi à 7 h 30.');return;
    case 'v2-body-rem-off':await remRun(()=>Rem.photo(null),'Rappel photo coupé.');return;
    case 'v2-body-rem-day':await remRun(()=>Rem.photo({day:Number(d.day)}));return;

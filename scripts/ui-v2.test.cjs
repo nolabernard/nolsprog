@@ -96,13 +96,22 @@ assert(!/synchronisé/i.test(f));
 
 // Progrès par clé.
 const p=UI.progress({progress:{totals:{sets:3,volume:1132},byKey:{'hack-squat':[{date:'2026-11-10T11:00:00Z',weight:80,reps:8,volume:640},{date:'2026-11-12T11:00:00Z',weight:82.5,reps:6,volume:495}]}},selected:'hack-squat',metric:'weight'});
-assert.match(p,/Hack squat/);assert.match(p,/1\s132/);assert.match(p,/<svg/);
+assert.match(p,/Hack squat/);assert.match(p,/<svg/);assert.match(p,/Par muscle/);
 // 82,5 kg × 6 après 80 kg × 8 n'est pas un record comparable : le record vient de l'historique.
 assert.doesNotMatch(p,/Record/);
 const hist={key:'hack-squat',record:{weight:80,reps:8},entries:[{workoutId:'w2',date:'2026-11-12T11:00:00Z',from:'presse-a-cuisses',sets:[{weight:82.5,reps:6},{weight:null,reps:6}],best:{weight:82.5,reps:6},diff:{weight:2.5,reps:-2}},{workoutId:'w1',date:'2026-11-10T11:00:00Z',from:null,sets:[{weight:80,reps:8}],best:{weight:80,reps:8},diff:null}]};
 const p2=UI.progress({progress:{totals:{sets:3,volume:1132},byKey:{'hack-squat':[{date:'2026-11-10T11:00:00Z',weight:80,reps:8,volume:640}]}},selected:'hack-squat',history:hist,advice:{status:'reps',text:'Garde 82,5 kg et vise 10 répétitions sur chaque série.'}});
 assert.match(p2,/Meilleure série : 80 kg × 8/);assert.match(p2,/Séance par séance/);assert.match(p2,/82,5 × 6 · 6 reps/);assert.match(p2,/\+2,5 kg/);
 assert.match(p2,/à la place de Presse à cuisses/);assert.match(p2,/Prochaine fois/);assert.match(p2,/vise 10 répétitions/);assert.match(p2,/jeu\. 12 nov\./);
+// Résumé (version D) : dernier record, volume par semaine, régularité, à relancer.
+{const wk=Date.parse('2026-11-30T00:00:00');const r=UI.progress({progress:{totals:{sets:3,volume:1132},byKey:{'hack-squat':[{date:'2026-11-10T11:00:00Z',weight:80,reps:8,volume:640}]}},selected:'hack-squat',
+ summary:{record:{key:'hack-squat',kind:'weight',weight:85,reps:8,delta:5,date:'2026-12-01T11:00:00Z'},volume:[{week:wk-14*864e5,volume:1000},{week:wk-7*864e5,volume:1200},{week:wk,volume:0}],grid:{weeks:[[{done:true},{},{},{},{},{},{}]],count:1,streak:2},
+ stalled:[{key:'hack-squat',best:{weight:80,reps:8},sessions:3,advice:'Vise 9 répétitions.'}],muscles:['Jambes'],muscle:'Jambes',others:[]}});
+ assert.match(r,/Dernier record · mar\. 1 déc\./);assert.match(r,/85 kg <small>× 8/);assert.match(r,/\+5 kg par rapport à ton ancien record/);
+ assert.match(r,/Volume par semaine/);assert.match(r,/Semaine passée : \+20 %/);assert.match(r,/2 semaines d’affilée/);
+ assert.match(r,/À relancer[^]*Hack squat[^]*Vise 9 répétitions[^]*data-action="v2-progress-ex" data-key="hack-squat"/);
+ assert.match(r,/data-action="v2-muscle" data-muscle="Jambes" aria-pressed="true"/);
+ assert(r.indexOf('Dernier record')<r.indexOf('Volume par semaine')&&r.indexOf('Volume par semaine')<r.indexOf('Régularité')&&r.indexOf('Régularité')<r.indexOf('À relancer')&&r.indexOf('À relancer')<r.indexOf('Par muscle'),'ordre de la proposition D');}
 // Onglet Séances : liste puis détail.
 const list=[{id:'w2',date:'2026-11-12T11:00:00Z',title:'Bas A',minutes:52,sets:2,volume:495,exercises:[{key:'hack-squat',from:'presse-a-cuisses',sets:[{weight:82.5,reps:6}]}],cardio:[{type:'velo',minutes:15}]}];
 const ps=UI.progress({tab:'sessions',sessions:list});
@@ -132,7 +141,7 @@ assert.match(UI.pickerResults({query:'zzz',results:[]}),/Aucun exercice trouvé/
 assert.match(prog,/Haut A/);assert.match(prog,/data-action="v2-edit-ex" data-ce="e1"/);assert.match(prog,/data-action="v2-add-ex" data-session="s1"/);
 assert.match(prog,/data-action="v2-remove-ex" data-ce="e1"/);assert.match(prog,/data-v2-sets="e1"/);
 assert(!/<input[^>]*name="name"/.test(prog),'pas de saisie libre du nom');
-assert.match(UI.progress({progress:{totals:{sets:1,volume:480},byKey:{'hack-squat':[{date:'2026-11-10T11:00:00Z',weight:60,reps:8,volume:480}]}}}),/>1<\/b> <span>série validée<\/span>/);
+assert.match(UI.progress({progress:{totals:{sets:1,volume:480},byKey:{'hack-squat':[{date:'2026-11-10T11:00:00Z',weight:60,reps:8,volume:480}]}},selected:'hack-squat'}),/Encore une séance pour voir ta courbe/);
 assert.match(UI.summary({workout:{...workout,duration_seconds:60},pending:0,local:true}),/Enregistrée sur ce téléphone\./);
 
 // ===== Lot 4 : rythme et cardio =====
@@ -229,7 +238,7 @@ console.log('ui-v2 : ok');
  const h=UI.summary({workout:sw,compare:[{key:'developpe-couche-barre',kind:'kg',diff:5},{key:'developpe-couche-barre',kind:'reps',diff:-2}],streak:3});
  assert.match(h,/\+5 kg/);assert.match(h,/−2 rép\./);assert.match(h,/3e semaine d’affilée/);assert.match(h,/data-action="share-summary"/);
  assert(!/semaine d’affilée/.test(UI.summary({workout:sw,streak:1})),'pas de série affichée à 1 semaine');
- const p=UI.progress({regularity:{streak:2,year:2026,month:10,days:[3,5,24],today:24,total:3},progress:{byKey:{},totals:{sets:0,volume:0}}});
+ const p=UI.progress({tab:'sessions',regularity:{streak:2,year:2026,month:10,days:[3,5,24],today:24,total:3},progress:{byKey:{},totals:{sets:0,volume:0}}});
  assert.match(p,/2 semaines d’affilée/);assert.match(p,/3 séances en novembre/);assert.match(p,/class="is-done is-today"[^>]*>24</);
  assert(!/v2-regular/.test(UI.progress({regularity:{streak:0,days:[],total:0},progress:{byKey:{},totals:{sets:0,volume:0}}})),'pas de carte sans séance');}
 console.log('ui-v2 : fin de séance et régularité ok');
