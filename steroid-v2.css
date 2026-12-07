@@ -931,6 +931,13 @@ html.theme-dark .v2-guide-count,html.theme-dark .v2-guide .v2-guide-hint,html.th
 .body-days button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:.8rem}
 .body-days button[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 
+/* Barre du bas uniforme : les 3 libellés sur la même ligne, le rond « Aujourd'hui » au-dessus de son libellé, sans le toucher. */
+.shell:not(.immersive-shell) .tabbar button{position:relative}
+.shell:not(.immersive-shell) .tabbar button .tab-label{position:absolute;left:0;right:0;bottom:6px;line-height:14px;font-size:11px!important;text-align:center}
+.shell:not(.immersive-shell) .tabbar button:not(.tab-main) .tabicon{position:absolute;left:50%;top:7px;transform:translateX(-50%)}
+.shell:not(.immersive-shell) .tabbar button.tab-main .tabicon{width:64px;height:64px;top:-36px;border-width:5px}
+.shell:not(.immersive-shell) .tabbar button.tab-main .tabicon svg{width:28px!important;height:28px!important}
+.shell:not(.immersive-shell) .tabbar button.tab-main .tab-label{font-size:11px!important;bottom:6px}
 /* Fin de séance : phrase de motivation et confettis (une fois, au moment de terminer). */
 .v2-motivation{margin:-4px 0 14px;font-size:17px;font-weight:700;line-height:1.35;color:var(--accent);text-align:center}
 .v2-confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40}
