@@ -306,7 +306,7 @@ function create(ctx){
   const row={id:done.id,cycle_id:done.cycle_id,cycle_session_id:done.cycle_session_id,title:sessionTitle(done),status:'completed',started_at:iso(done.started_at),ended_at:iso(done.ended_at),duration_seconds:done.duration_seconds,local_only:!(api&&userId)};
   S.workouts=[row,...S.workouts.filter(w=>w.id!==row.id)];
   for(const e of done.exercises)for(const s of e.sets)if(s.completed)S.setLogs.unshift({workout_exercise_id:e.id,exercise_key:e.exercise_key,set_number:s.set_number,weight:s.weight,reps:s.reps,rir:s.rir??null,position:e.position,substituted_from_key:e.substituted_from_key||null,rpe:e.rpe??null,completed:true,created_at:row.ended_at,workout_id:done.id,local_only:!(api&&userId)});
-  persistLocal();S.summary=done;S.summaryStreak=regularity().streak;S.view='summary';S.rest=null;S.sheet=null;saveUi();scheduleFlush();
+  persistLocal();S.summary=done;S.celebrate=done.id;S.summaryStreak=regularity().streak;S.view='summary';S.rest=null;S.sheet=null;saveUi();scheduleFlush();
  }
 
  // ----- Rendu -----
@@ -334,7 +334,8 @@ function create(ctx){
  function todayHTML(){
   if(!S.cycle)return UI.home({next:null,cycle:null,building:S.building,retry:loadFailed});
   const cardioSheet=cardioSheetHTML();
-  if(S.view==='summary'&&S.summary)return UI.summary({compare:S.summaryCmp||[],streak:S.summaryStreak||0,records:H.newRecords(S.summary.id,S.setLogs,W(),{truncated:S.truncated}),workout:S.summary,pending:pending(),refused:api&&userId?refusedList.filter(x=>x.row?.workout_id===S.summary.id||x.row?.id===S.summary.id).length:0,local:!(api&&userId),userExercises:S.userExercises})+cardioSheet;
+  // Confettis une seule fois, au moment de terminer (pas à chaque nouvel affichage du résumé).
+  if(S.view==='summary'&&S.summary){const celebrate=S.celebrate===S.summary.id;if(celebrate)S.celebrate=null;return UI.summary({celebrate,compare:S.summaryCmp||[],streak:S.summaryStreak||0,records:H.newRecords(S.summary.id,S.setLogs,W(),{truncated:S.truncated}),workout:S.summary,pending:pending(),refused:api&&userId?refusedList.filter(x=>x.row?.workout_id===S.summary.id||x.row?.id===S.summary.id).length:0,local:!(api&&userId),userExercises:S.userExercises})+cardioSheet;}
   if(S.view==='review')return UI.review({review:Rv.review(S.cycle,W(),S.setLogs,S.userExercises,now()),userExercises:S.userExercises});
   if(S.view==='next')return UI.nextForm({answers:S.nextAnswers||nextDefaults(),weeks:S.nextWeeks||S.cycle.weeks||6,methods:G().NolsEngine.methods,recommendation:reviewNow().recommendation});
   if(S.view==='proposal'&&S.proposal)return UI.proposal({cycle:S.proposal,userExercises:S.userExercises,methods:G().NolsEngine.methods});

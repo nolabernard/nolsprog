@@ -930,3 +930,13 @@ html.theme-dark .v2-guide-count,html.theme-dark .v2-guide .v2-guide-hint,html.th
 .body-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}
 .body-days button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:.8rem}
 .body-days button[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+
+/* Fin de séance : phrase de motivation et confettis (une fois, au moment de terminer). */
+.v2-motivation{margin:-4px 0 14px;font-size:17px;font-weight:700;line-height:1.35;color:var(--accent);text-align:center}
+.v2-confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40}
+.v2-confetti i{position:absolute;top:-16px;left:var(--x);width:var(--w);height:calc(var(--w) * 1.6);background:var(--c);border-radius:2px;opacity:0;animation:v2-confetti var(--d) cubic-bezier(.2,.6,.4,1) var(--delay) forwards}
+@keyframes v2-confetti{0%{opacity:1;transform:translate(0,0) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translate(var(--dx),105vh) rotate(var(--r))}}
+.v2-summary.is-celebrating .v2-done-mark{animation:v2-pop .6s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes v2-pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+.v2-rest-finish{margin-top:12px;width:100%}
+@media (prefers-reduced-motion:reduce){.v2-confetti{display:none}.v2-summary.is-celebrating .v2-done-mark{animation:none}}
