@@ -318,7 +318,7 @@ function diffText(d){
  return '<span class="v2-diff">=</span>';
 }
 const recordText=(r,ux)=>esc(nameOf(r.key,ux))+' : '+kg(r.weight)+' kg × '+r.reps+(r.kind==='reps'?' (+'+plural(r.delta,'répétition','répétitions')+')':' (+'+kg(r.delta)+' kg)');
-function tabs(tab){return '<div class="v2-seg v2-seg--2" role="group" aria-label="Affichage">'+[['exercises','Exercices'],['sessions','Séances']].map(([v,t])=>'<button type="button" data-action="v2-progress-tab" data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+t+'</button>').join('')+'</div>'}
+function tabs(tab){return '<div class="v2-seg v2-seg--3" role="group" aria-label="Affichage">'+[['exercises','Exercices'],['sessions','Séances'],['body','Corps']].map(([v,t])=>'<button type="button" data-action="v2-progress-tab" data-tab="'+v+'" aria-pressed="'+(tab===v)+'">'+t+'</button>').join('')+'</div>'}
 function sessionsHTML(list,open,userExercises,records){
  const s=open&&list.find(x=>x.id===open);
  if(s){
@@ -341,9 +341,10 @@ function regularityCard(r){
  return '<section class="v2-card v2-regular"><div class="v2-regular-head"><span class="v2-streak-big">'+icon('flame')+'<b>'+r.streak+'</b></span><span><b>'+(r.streak>1?r.streak+' semaines d’affilée':r.streak===1?'1 semaine':'Nouvelle série à lancer')+'</b><small>'+plural(r.days.length,'séance','séances')+' en '+MONTH_NAMES[r.month]+'</small></span></div>'
   +'<div class="v2-cal" role="img" aria-label="Calendrier de '+MONTH_NAMES[r.month]+' : '+plural(r.days.length,'jour entraîné','jours entraînés')+'"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>'+cells+'</div></section>';
 }
-function progress({regularity=null,progress,selected,metric='weight',userExercises=[],cardio=null,tab='exercises',history=null,advice=null,sessions=[],open=null,records=[],truncated=false,cardioList=[]}={}){
+function progress({regularity=null,progress,selected,metric='weight',userExercises=[],cardio=null,tab='exercises',history=null,advice=null,sessions=[],open=null,records=[],truncated=false,cardioList=[],body=''}={}){
  const keys=Object.keys(progress?.byKey||{}).sort((a,b)=>nameOf(a,userExercises).localeCompare(nameOf(b,userExercises),'fr'));
  let html='<section class="v2-progress"><h1 class="v2-hello">Tes progrès</h1>'+regularityCard(regularity)+tabs(tab);
+ if(tab==='body')return html+body+'</section>';
  if(tab==='sessions')return html+sessionsHTML(sessions,open,userExercises,records)+(open?'':cardioLogs(cardioList))+'</section>';
  html+='<dl class="v2-figures v2-figures--card"><div><b>'+(progress?.totals.sets||0)+'</b> <span>'+((progress?.totals.sets||0)>1?'séries validées':'série validée')+'</span></div><div><b>'+Math.round(progress?.totals.volume||0).toLocaleString('fr-FR')+'</b> <span>kg de volume</span></div></dl>';
  if(!keys.length)return html+'<p class="v2-card v2-empty">Ton graphique apparaîtra après tes premières séries validées.</p>'+cardioBlock(cardio)+'</section>';
