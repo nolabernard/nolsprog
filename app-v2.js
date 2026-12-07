@@ -385,7 +385,7 @@ function create(ctx){
   const plan=(S.cycle?.sessions||[]).flatMap(x=>x.exercises).find(e=>e.exercise_key===key);
   return UI.progress({regularity:regularity(),progress:prog,selected:S.selected,metric:S.metric,userExercises:S.userExercises,cardio:C.cardioProgress(S.cardioLogs,now()),
    cardioList:S.tab==='sessions'?[...S.cardioLogs].sort((a,b)=>String(b.done_on).localeCompare(String(a.done_on))):[],tab:S.tab,history:key?H.exercise(key,S.setLogs,W()):null,advice:key&&plan?H.advice(plan,S.setLogs,normalWorkouts(),key):null,
-   sessions:S.tab==='sessions'?H.sessions(W(),S.setLogs,{titles,cardioLogs:S.cardioLogs}):[],open:S.open,records:S.open?H.newRecords(S.open,S.setLogs,W(),{truncated:S.truncated}):[],truncated:S.truncated});
+   sessions:S.tab==='sessions'?H.sessions(W(),S.setLogs,{titles,cardioLogs:S.cardioLogs}):[],body:S.tab==='body'?(ctx.body?.()?.html({reminders:remState()})||''):'',open:S.open,records:S.open?H.newRecords(S.open,S.setLogs,W(),{truncated:S.truncated}):[],truncated:S.truncated});
  }
  function searchResults(){
   const q=S.query.trim();
@@ -574,7 +574,10 @@ function create(ctx){
    case 'v2-rem-off':await remRun(()=>Rem.disable(),'Rappels désactivés sur ce téléphone.');return;
    case 'v2-rem-test':await remRun(()=>Rem.test(),n=>n?'Essai envoyé : la notification arrive dans quelques secondes.':'Aucun appareil abonné pour l’instant.');return;
    case 'v2-rem-day':{if(!Rem)return;const st=Rem.state(),day=Number(d.day);const days=st.days.includes(day)?st.days.filter(x=>x!==day):[...st.days,day];await remRun(()=>Rem.update({days}));return}
-   case 'v2-progress-tab':S.tab=d.tab==='sessions'?'sessions':'exercises';S.open=null;break;
+   case 'v2-progress-tab':S.tab=['sessions','body'].includes(d.tab)?d.tab:'exercises';S.open=null;break;
+   case 'v2-body-rem-on':await remRun(()=>Rem.photo({day:0}),'Rappel photo activé : chaque lundi à 7 h 30.');return;
+   case 'v2-body-rem-off':await remRun(()=>Rem.photo(null),'Rappel photo coupé.');return;
+   case 'v2-body-rem-day':await remRun(()=>Rem.photo({day:Number(d.day)}));return;
    case 'v2-history-open':S.open=d.id||null;break;
    case 'v2-last-open':S.tab='sessions';S.open=d.id||null;break;
    case 'v2-history-close':S.open=null;break;
@@ -604,7 +607,7 @@ function create(ctx){
     later(()=>{if(api&&userId){outbox=outbox.filter(x=>!(x.table==='cycle_cardio'&&x.row?.id===d.id));outbox.push({table:'cycle_cardio',op:'delete',id:d.id});write(K.outbox,outbox);scheduleFlush()}})
     break;
    }
-   default:return;
+   default:if(String(action).startsWith('v2-body-')&&ctx.body?.()){await ctx.body().handle(action,d);return}return;
   }
   render();
  }
@@ -692,6 +695,7 @@ function create(ctx){
   try{S.store.logSet(ex,Number(set),{[field]:v});touch();scheduleFlush()}catch{}
  }
  function change({kind,value,ce}){
+  if(kind==='body-rem-time'){const [h,m]=String(value).split(':').map(Number);remRun(()=>Rem.photo({hour:h,minute:m}));return}
   if(kind==='rem-time'){const [h,m]=String(value).split(':').map(Number);remRun(()=>Rem.update({hour:h,minute:m}));return}
   if(kind==='search'){S.query=String(value||'');return}
   if(kind==='progress'){S.selected=value;render();return}

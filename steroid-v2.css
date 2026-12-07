@@ -902,3 +902,31 @@ html.theme-dark .v2-guide-count,html.theme-dark .v2-guide .v2-guide-hint,html.th
 .v2-why-head:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:12px}
 .v2-why .v2-bullets{margin:0;padding:0 16px 16px 34px}
 .v2-upgrade .v2-row{display:flex;flex-wrap:wrap;gap:8px}.v2-upgrade .v2-row .v2-btn{flex:1 1 160px}
+.v2-seg--3{grid-template-columns:repeat(3,1fr)}
+
+/* Suivi du corps : 3 poses, courbe du poids, historique, comparaison côte à côte. */
+.body-shots,.body-big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.body-slot{display:grid;gap:6px;justify-items:center}
+.body-pick{display:grid;place-items:center;align-content:center;gap:2px;width:100%;aspect-ratio:3/4;min-height:44px;border:2px dashed var(--line);border-radius:14px;background:var(--surface);color:var(--text);cursor:pointer;text-align:center}
+.body-pick:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.body-pick small{color:var(--muted)}
+.body-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.body-img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--raised)}
+.body-img.is-empty,.body-img.is-loading{display:grid;place-items:center;color:var(--muted);font-size:.8rem}
+.body-chart{width:100%;height:auto;color:var(--accent)}
+.body-chart-legend{display:flex;justify-content:space-between;gap:8px;margin:6px 0 0;font-size:.85rem;color:var(--muted)}
+.body-chart-legend b{color:var(--text)}
+.body-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.body-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer;text-align:left}
+.body-row-date{display:grid}.body-row-date small{color:var(--muted)}
+.body-thumbs{display:flex;gap:4px}
+.body-thumb{display:block;width:40px;height:53px;object-fit:cover;border-radius:8px;background:var(--raised);font-size:0}
+.body-big figure,.body-side figure{margin:0;display:grid;gap:4px}
+.body-big figcaption,.body-side figcaption{font-size:.85rem;color:var(--muted);text-align:center}
+.body-pickers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.body-poses{grid-template-columns:repeat(4,1fr);margin:12px 0}
+.body-side{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.body-diff{margin:4px 0 0;text-align:center}
+.body-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}
+.body-days button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:.8rem}
+.body-days button[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}

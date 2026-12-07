@@ -24,7 +24,7 @@ function hasPendingChanges(uid){return pendingFor(uid).length>0||Boolean(pending
 function anyPending(uid){return hasPendingChanges(uid)||Boolean(v2Pending())}
 function v2Pending(){try{return V2?.pending()||0}catch{return 0}}
 function v2Refused(){try{return V2?.refused?.()||0}catch{return 0}}
-function clearPrivateCache(uid){if(!uid)return;try{localStorage.removeItem(accountCacheKey(uid));localStorage.removeItem(SESSION_PREFIX+uid);localStorage.removeItem('steroid-rest-v2:'+uid);for(const k of ['nolsprog-v2-reminders:','nolsprog-v2-cycle:','nolsprog-v2-history:','nolsprog-v2-ui:','nolsprog-v2-outbox:','nolsprog-v2-refused:','nolsprog-v2-upgrade:','steroid-v2-workout:','steroid-v2-queue:'])localStorage.removeItem(k+uid)}catch{}}
+function clearPrivateCache(uid){if(!uid)return;try{localStorage.removeItem(accountCacheKey(uid));localStorage.removeItem(SESSION_PREFIX+uid);localStorage.removeItem('steroid-rest-v2:'+uid);for(const k of ['nolsprog-v2-reminders:','nolsprog-v2-cycle:','nolsprog-v2-history:','nolsprog-v2-ui:','nolsprog-v2-outbox:','nolsprog-v2-refused:','nolsprog-v2-upgrade:','nolsprog-body:','steroid-v2-workout:','steroid-v2-queue:'])localStorage.removeItem(k+uid)}catch{}}
 
 const setKey=r=>[r.user_id,r.week_number,r.day_index,r.exercise_id,r.set_number].join('|');
 function persistPending(uid){if(!uid)return;try{const rows=[...pendingSets.values()].filter(r=>r.user_id===uid);if(rows.length)localStorage.setItem(pendingKey(uid),JSON.stringify(rows));else localStorage.removeItem(pendingKey(uid))}catch(e){console.warn('Sauvegarde des séries en attente impossible',e)}}
@@ -224,7 +224,7 @@ const buttonNav=(tab,label)=>'<button type="button" class="'+(S.tab===tab?'activ
 
 // Trois états distincts : refusé par le serveur, en attente d'envoi, enregistré sur le compte.
 // Efface tout ce que l'appareil garde du compte et revient à l'accueil (déconnexion ou suppression).
-function forgetAccountLocally(){const previousUserId=A.session?.user?.id;clearPrivateCache(previousUserId);V2=null;V2owner=null;V2state='off';setSession(null);A.profile=null;A.answers=null;A.firstName='';A.menuOpen=false;S.logs=[];S.plan=seed();S.start=iso(monday(new Date()));S.week=currentWeek(S.start);S.tab='today';S.draft=null;A.view='welcome';A.busy=false;render()}
+function forgetAccountLocally(){const previousUserId=A.session?.user?.id;clearPrivateCache(previousUserId);V2=null;V2owner=null;V2state='off';BODY=null;BODYowner=null;setSession(null);A.profile=null;A.answers=null;A.firstName='';A.menuOpen=false;S.logs=[];S.plan=seed();S.start=iso(monday(new Date()));S.week=currentWeek(S.start);S.tab='today';S.draft=null;A.view='welcome';A.busy=false;render()}
 // Suppression définitive du compte et de toutes ses données, après deux confirmations.
 async function deleteAccount(){
  if(!A.session||A.busy)return;
@@ -317,6 +317,21 @@ function startPic(){if(!picLoop&&root.querySelector('svg[data-mv-key]')){picLoop
 function render(){Promise.resolve().then(()=>{stampSheets();trackSheet();animateScreen();startPic();fitPics();placeGuide()});if(A.demo&&A.view==='welcome')A.view='app';if(A.view==='welcome'||A.view==='account'||A.view==='onboard'){root.innerHTML='<div class="shell immersive-shell '+(A.view==='welcome'?'is-welcome':A.view==='account'?'is-auth':'is-onboard')+'"><header class="topbar"><div class="brand mobile-wordmark" aria-label="STEROID">STEROID</div></header><main>'+(A.view==='welcome'?welcomeUI():A.view==='account'?accountUI():onboardUI())+'</main></div>'+(S.notice?'<div class="toast '+(S.error?'alert':'')+'">'+esc(S.notice)+'</div>':'');return}if(S.loading||!S.plan){root.innerHTML='<div class="boot">STEROID</div>';return}root.innerHTML='<div class="shell'+(S.tab==='edit'&&V2?.hasDraft?.()?' is-editing':'')+(V2?.inSession()&&S.tab==='today'?' is-v2-session':'')+'"><header class="topbar app-topbar">'+demoBar()+'<div class="header-main-row"><div class="brand mobile-wordmark" aria-label="STEROID">STEROID</div><div class="header-actions">' + '<button class="icon-btn account-menu-trigger'+(A.session?' is-signed':'')+'" data-action="account-menu" aria-expanded="' + (A.menuOpen?'true':'false') + '" aria-label="Ouvrir le menu du compte" title="Menu du compte"><span class="avatar-initials" aria-hidden="true">'+(accountFirstName()?esc(accountFirstName().charAt(0).toUpperCase()):'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.7-4 3.2-6 7.5-6s6.8 2 7.5 6"/></svg>')+'</span></button>' + (A.menuOpen?'<div class="account-popover" role="menu">'+(A.demo?'<button data-action="demo-exit" role="menuitem">Quitter la démo</button>':'')+(A.session?'<button data-action="open-settings" role="menuitem">Réglages</button><button data-action="edit-profile" role="menuitem">Mon questionnaire</button><button data-action="backup" role="menuitem">Exporter une sauvegarde</button><button data-action="logout" role="menuitem">Se déconnecter</button>':'<button data-action="account" role="menuitem">Se connecter / créer un compte</button><button data-action="open-settings" role="menuitem">Réglages</button><button data-action="backup" role="menuitem">Exporter une sauvegarde</button>')+'</div>':'') + '</div></div><div class="header-account-status">'+(A.demo?'Démo · Alex':A.session?'<span class="online-dot" aria-hidden="true"></span> '+'Connecté':'Mode invité')+'</div>'+syncStatusUI()+'</header><main>'+(S.tab==='today'&&!V2?.inSession()?installCard():'')+(S.tab==='settings'?settingsUI():v2Main()??v2Unavailable())+'</main><nav class="tabbar" aria-label="Navigation principale" style="--active-tab:'+(S.tab==='stats'?1:S.tab==='edit'?2:0)+';--from-tab:'+(S.previousTab==='stats'?1:S.previousTab==='edit'?2:0)+'">'+buttonNav('stats','Progrès')+buttonNav('today','Aujourd’hui')+buttonNav('edit','Programme')+'</nav></div>'+(S.notice?'<div class="toast '+(S.error?'alert':'')+'">'+esc(S.notice)+'</div>':'')}
 // ----- V2 (lot 3b) : accueil Prochaine séance, séance P1, Progrès et Programme par clé d'exercice -----
 let V2=null,V2owner=null,V2state='off';
+// Suivi du corps (photos et poids) : comptes seulement, photos dans l'espace privé « body-photos ».
+let BODY=null,BODYowner=null;
+const bodyPath=p=>String(p).split('/').map(encodeURIComponent).join('/');
+async function storageFetch(path,{method='GET',headers={},body}={}){if(!await renew())throw Error('Session expirée. Reconnecte-toi.');const res=await fetch(API+'/storage/v1/object/'+path,{method,headers:{apikey:KEY,Authorization:'Bearer '+token(),...headers},...(body!==undefined?{body}:{})});if(!res.ok){let m='';try{m=(await res.json())?.message||''}catch{}throw Error(m||'Erreur réseau ('+res.status+')')}return res}
+function bodyCtl(){
+ const uid=A.demo?null:A.session?.user?.id||null;
+ if(BODY&&BODYowner===uid)return BODY;
+ const base=uid?v2Api():null;
+ const api=base?{...base,storage:{
+  upload:(p,blob)=>storageFetch('body-photos/'+bodyPath(p),{method:'POST',headers:{'Content-Type':'image/jpeg','x-upsert':'true'},body:blob}),
+  download:async p=>(await storageFetch('authenticated/body-photos/'+bodyPath(p))).blob(),
+  remove:paths=>storageFetch('body-photos',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:paths})})}}:null;
+ BODY=globalThis.SteroidBody?.create({api,userId:uid,storage:localStorage,render:()=>render(),notice:(m,e)=>setNotice(m,e),confirm:(m,o)=>globalThis.SteroidDialog.confirm(m,o)})||null;BODYowner=uid;
+ return BODY;
+}
 function v2Api(){
  if(!A.session)return null;
  return {select:path=>cloud(path),
@@ -329,7 +344,7 @@ function startV2(){
  const owner=A.session?.user?.id||'guest';if(V2owner===owner)return;
  // Changement de compte : l'ancien contrôleur n'est jamais réaffiché pour le nouveau compte.
  V2owner=owner;V2state='loading';V2=null;
- const ctl=globalThis.SteroidAppV2?.create({storage:localStorage,api:v2Api(),userId:A.session?.user?.id||null,legacyPlan:()=>S.plan,answers:()=>A.answers,firstName:accountFirstName,render:()=>{if(V2===ctl)render()},notice:(m,err)=>setNotice(m,err),confirm:(m,o)=>globalThis.SteroidDialog.confirm(m,o)});
+ const ctl=globalThis.SteroidAppV2?.create({storage:localStorage,api:v2Api(),userId:A.session?.user?.id||null,legacyPlan:()=>S.plan,answers:()=>A.answers,firstName:accountFirstName,body:()=>bodyCtl(),render:()=>{if(V2===ctl)render()},notice:(m,err)=>setNotice(m,err),confirm:(m,o)=>globalThis.SteroidDialog.confirm(m,o)});
  if(!ctl){V2state='off';return}
  ctl.init().then(()=>{if(V2owner!==owner)return;V2=ctl;V2state='ready';render()}).catch(err=>{console.warn('V2 indisponible',err);if(V2owner===owner)V2state='off';render()});
 }
@@ -442,6 +457,7 @@ S.previousTab=S.tab;S.tab=b.dataset.tab;render();scrollToSectionTop()}});
 root.addEventListener('input',e=>{
  const el=e.target;
  if(el?.dataset?.v2Field){el.dataset.len=String(el.value.length);V2?.input({ex:el.dataset.ex,set:el.dataset.set,field:el.dataset.v2Field,value:el.value});return}
+ if('bodyWeight' in (el?.dataset||{})){bodyCtl()?.setWeight(el.value);return}
  if('exsearch' in (el?.dataset||{})){A.exQuery=el.value;const box=root.querySelector('.avoid-results');if(box)box.innerHTML=avoidResultsHTML(el.value);return}
  if('v2Search' in (el?.dataset||{})){V2?.change({kind:'search',value:el.value});const box=root.querySelector('.v2-results');if(box&&V2?.pickerResultsHTML)box.innerHTML=V2.pickerResultsHTML();else render();return}
 });
@@ -449,7 +465,7 @@ window.addEventListener('online',()=>{V2?.flushNow()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.querySelector('.v2-sheet [data-action="v2-close-sheet"],.v2-sheet-wrap [data-action="v2-close-sheet"]')){V2?.handle('v2-close-sheet')}});
 window.addEventListener('pagehide',()=>{V2?.flushNow();if(A.session)flushSets().catch(()=>{})});
 
-root.addEventListener('change',async e=>{const el=e.target;if('v2RemTime' in (el.dataset||{})){V2?.change({kind:'rem-time',value:el.value});return}if(el.dataset?.v2Sets){V2?.change({kind:'sets',ce:el.dataset.v2Sets,value:el.value});return}if(el.dataset?.v2Reps){V2?.change({kind:'reps',ce:el.dataset.v2Reps,value:el.value});return}if(el.dataset?.v2Rest){V2?.change({kind:'rest',ce:el.dataset.v2Rest,value:el.value});return}if('v2Progress' in (el.dataset||{})){V2?.change({kind:'progress',value:el.value});return}if(el.dataset.profile&&A.answers){A.answers[el.dataset.profile]=el.value;return}});
+root.addEventListener('change',async e=>{const el=e.target;if(el.dataset?.bodyPhoto){const f=el.files?.[0];el.value='';if(f)await bodyCtl()?.setPhoto(el.dataset.bodyPhoto,f);return}if(el.dataset?.bodyCompare){bodyCtl()?.change(el.dataset.bodyCompare,el.value);return}if('bodyRemTime' in (el.dataset||{})){V2?.change({kind:'body-rem-time',value:el.value});return}if('v2RemTime' in (el.dataset||{})){V2?.change({kind:'rem-time',value:el.value});return}if(el.dataset?.v2Sets){V2?.change({kind:'sets',ce:el.dataset.v2Sets,value:el.value});return}if(el.dataset?.v2Reps){V2?.change({kind:'reps',ce:el.dataset.v2Reps,value:el.value});return}if(el.dataset?.v2Rest){V2?.change({kind:'rest',ce:el.dataset.v2Rest,value:el.value});return}if('v2Progress' in (el.dataset||{})){V2?.change({kind:'progress',value:el.value});return}if(el.dataset.profile&&A.answers){A.answers[el.dataset.profile]=el.value;return}});
 root.addEventListener('submit',async e=>{
  if('v2Cardio' in (e.target?.dataset||{})){e.preventDefault();const f=new FormData(e.target);await V2?.saveCardio({type:f.get('type'),minutes:f.get('minutes'),workout:f.get('workout'),id:f.get('id')||undefined});return}
  if('v2CardioPlan' in (e.target?.dataset||{})){e.preventDefault();const f=new FormData(e.target);await V2?.addCardioPlan({type:f.get('type'),minutes:f.get('minutes'),per_week:f.get('per_week')});return}
