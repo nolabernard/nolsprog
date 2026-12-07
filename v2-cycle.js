@@ -22,7 +22,8 @@ function fromEngine(built,{uuid=defaultUuid,startedAt=new Date().toISOString()}=
  return {id,status:'active',method:built.method,weeks:built.weeks||6,sessions_per_week:built.sessionsPerWeek,preferred_days:built.preferredDays||null,
   answers_snapshot:built.answers||{},engine_version:built.engineVersion,started_at:startedAt,user_exercises:[],
   sessions:built.sessions.map(s=>{const sid=uuid();return finishSession({id:sid,cycle_id:id,position:s.position,code:s.code,title:s.title,focus:s.focus||[],
-   exercises:s.exercises.map((e,i)=>({id:uuid(),cycle_session_id:sid,position:i,exercise_key:e.key,role:e.role,sets:e.sets,reps_min:e.repsMin,reps_max:e.repsMax,rest_seconds:e.rest}))},[])})};
+   exercises:s.exercises.map((e,i)=>({id:uuid(),cycle_session_id:sid,position:i,exercise_key:e.key,role:e.role,sets:e.sets,reps_min:e.repsMin,reps_max:e.repsMax,rest_seconds:e.rest}))},[])}),
+  cardio:(built.cardio||[]).map(c=>({id:uuid(),cycle_id:id,type:c.type,minutes:c.minutes,per_week:c.per_week}))};
 }
 
 // Mode invité : l'ancien plan (7 jours) devient une suite de séances, jours non vides dans l'ordre.
@@ -89,6 +90,11 @@ function deload(cycle,workouts){
  if(!cycle||(cycle.weeks||6)<4)return false;const spw=cycle.sessions_per_week||1,total=(cycle.weeks||6)*spw;
  const done=(workouts||[]).filter(w=>w.cycle_id===cycle.id&&w.status==='completed').length;
  return done>=total-spw&&done<total;
+}
+// Semaine de prise en main (générateur v3) : la première semaine de séances du cycle ; on cale les charges, sans augmenter.
+function introWeek(cycle,workouts){
+ if(!cycle||cycle.engine_version!=='v3.0')return false;
+ return (workouts||[]).filter(w=>w.cycle_id===cycle.id&&w.status==='completed').length<(cycle.sessions_per_week||1);
 }
 const deloadSets=n=>Math.max(1,Math.round((Number(n)||1)*0.6));
 // Échauffement du premier exercice de base : 2 séries de montée à partir de la charge de travail (arrondi au palier).
@@ -230,5 +236,5 @@ async function loadCycle(api,userId){
  return {cycle:{...cy,user_exercises:userExercises||[],sessions:list,cardio:cardio||[]},truncated,workouts:done,setLogs,userExercises:userExercises||[],cardioLogs:cardioLogs||[]};
 }
 
-return {finishSession,deload,deloadSets,warmup,rhythm,nextTrainingDay,weekStart,localDate,cardioWeek,cardioProgress,fromEngine,fromLegacyPlan,toRows,lastPerformance,progress,cycleProgress,cycleStatus,countable,weekView,loadCycle,nameOf,parseReps};
+return {finishSession,deload,introWeek,deloadSets,warmup,rhythm,nextTrainingDay,weekStart,localDate,cardioWeek,cardioProgress,fromEngine,fromLegacyPlan,toRows,lastPerformance,progress,cycleProgress,cycleStatus,countable,weekView,loadCycle,nameOf,parseReps};
 });

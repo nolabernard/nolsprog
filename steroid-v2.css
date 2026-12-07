@@ -893,3 +893,12 @@ html.theme-dark .v2-guide-count,html.theme-dark .v2-guide .v2-guide-hint,html.th
 .avoid-clear{background:transparent;color:var(--accent);min-height:44px}
 .avoid-chip:focus-visible,.avoid-hit:focus-visible,.avoid-clear:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .avoid-old,.avoid-none{margin:0;color:var(--muted);font-size:.92rem}
+
+/* Générateur v3 : « Pourquoi ce programme » (replié) et carte de passage au nouveau générateur. */
+.v2-why{padding:0}
+.v2-why-head{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:14px 16px;cursor:pointer;list-style:none}
+.v2-why-head::-webkit-details-marker{display:none}
+.v2-why-head small{color:var(--muted)}
+.v2-why-head:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:12px}
+.v2-why .v2-bullets{margin:0;padding:0 16px 16px 34px}
+.v2-upgrade .v2-row{display:flex;flex-wrap:wrap;gap:8px}.v2-upgrade .v2-row .v2-btn{flex:1 1 160px}

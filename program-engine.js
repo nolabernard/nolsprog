@@ -150,8 +150,10 @@ function fillWeeklyVolume(sessions,p,addExercise){
 function parseReps(text){const nums=String(text||'').match(/\d+/g)||[];const a=Number(nums[0]||8),b=Number(nums[1]||nums[0]||12);return [Math.min(a,b),Math.max(a,b)]}
 const DEFAULT_DAYS={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5]};
 const ROTATING=['Push','Pull','Legs','Upper','Lower'];
+// Générateur v3 (program-builder.js) quand il est chargé ; sinon le générateur v2 ci-dessous.
+function buildCycle(p){return globalThis.SteroidBuilder?globalThis.SteroidBuilder.buildCycle(p):buildCycleV2(p)}
 // V2 : un cycle = une suite de séances générée une fois, avec la photographie des réponses.
-function buildCycle(p){
+function buildCycleV2(p){
  const Cat=globalThis.SteroidCatalogue;
  if(!Cat)throw Error('Catalogue d’exercices indisponible.');
  const answers=JSON.parse(JSON.stringify(p||{}));
@@ -337,4 +339,4 @@ const steps=[
 ];
 const defaults={sex:'',age:'',height:'',weight:'',job:'mixed',activity:'medium',sleep:'7-8',goal:'muscle',level:'intermediate',currentSessions:'2',daysCount:'3',duration:'60',equipment:'gym',priority:[],days:[0,2,4],method:'auto',avoid:'',limitations:'no',zones:[],gear:[],avoidKeys:[]};
 
-globalThis.NolsEngine={ENGINE_VERSION,DEFAULT_DAYS,VOLUME,plans,selectTrainingDays,stableHash,buildCycle,parseReps,methods,chooseMethod,buildProgram,steps,defaults,estimatedMinutes,exerciseCatalogue:catalogue.map(x=>({name:x.name,pattern:x.pattern,muscle:x.muscle,compound:x.compound}))};
+globalThis.NolsEngine={ENGINE_VERSION,DEFAULT_DAYS,VOLUME,plans,selectTrainingDays,stableHash,buildCycle,buildCycleV2,parseReps,methods,chooseMethod,buildProgram,steps,defaults,estimatedMinutes,exerciseCatalogue:catalogue.map(x=>({name:x.name,pattern:x.pattern,muscle:x.muscle,compound:x.compound}))};
