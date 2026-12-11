@@ -80,10 +80,7 @@ body{background:#f7f9f6;color:var(--text)}
 .choice.selected,.method.selected{box-shadow:0 0 0 2px #00603918;transform:translateY(-1px)}
 .check.checked{animation:check-pop .24s ease}
 @keyframes check-pop{50%{transform:scale(1.12)}}
-.rest-timer{position:fixed;z-index:30;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(450px,calc(100% - 24px));background:#103a28;color:white;border:1px solid #347554;border-radius:18px;box-shadow:0 8px 30px #002c1c30;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;animation:stage-enter .25s ease both}
-.timer-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.timer-copy small{font-size:9px;letter-spacing:.6px;color:#c4e6d1;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.timer-copy strong{font-size:24px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.5px}
-.timer-actions{display:flex;gap:5px;flex-shrink:0}.timer-actions button{height:39px;min-width:39px;border-radius:11px;border:1px solid #5b9872;background:#21543a;color:#fff;font-size:15px;font-weight:800}.timer-actions button:active{transform:scale(.95)}.rest-timer.timer-done{background:#006039}
-@media(max-width:390px){.rest-timer{padding:9px;bottom:calc(79px + env(safe-area-inset-bottom))}.timer-copy small{max-width:120px}.timer-actions button{min-width:36px;height:36px}}
+@media(max-width:390px){}
 @media(prefers-reduced-motion:reduce){.rest-timer,.check.checked{animation:none}.choice,.method,.primary,.check{transition:none}}
 
 /* FITPULSE-INSPIRED CINEMATIC DESIGN — P'TITE 💩 */
@@ -255,7 +252,6 @@ body{background:#0d1420;color:#fff}
 .fit-onboard .field-label{display:block;color:#e6ede0;font-size:12px;font-weight:750;letter-spacing:0;margin:0 0 9px;text-align:left}
 .answer-options,.fit-onboard .choice-grid,.fit-onboard .method-list{display:flex;flex-direction:column;gap:9px}
 .answer-card,.fit-onboard .choice,.fit-onboard .method{position:relative;display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:60px;background:linear-gradient(110deg,#282d2a,#1d211f);border:1px solid #424942;border-radius:25px;padding:10px 14px;color:#fff;box-shadow:inset 0 1px #ffffff0c}
-.answer-icon{width:42px;height:42px;display:grid;place-items:center;flex-shrink:0;border-radius:50%;background:#383e39;color:#c8f38c;font-size:20px;font-weight:800}
 .answer-label{font-size:14px;font-weight:650;line-height:1.35;flex:1}
 .answer-chevron{font-size:23px;color:#d7e2cf;margin-right:5px}
 .answer-card.selected,.fit-onboard .choice.selected,.fit-onboard .method.selected{background:#b9f62b;color:#101409;border-color:#b9f62b;box-shadow:0 0 0 1px #b9f62b}
@@ -272,7 +268,7 @@ body{background:#0d1420;color:#fff}
 .fit-onboard .select::placeholder{color:#b3c0af}
 .fit-coach-line{color:#aebca8;font-size:11px;line-height:1.45;text-align:center;margin:16px auto 0;max-width:39ch}
 .fit-onboard-footer{max-width:460px;width:100%;margin:0 auto;padding-top:12px;background:linear-gradient(180deg,transparent,#0d0f10a0 20%)}
-.fit-onboard-footer .fit-action{min-height:56px}@media(max-height:740px){.fit-entry{padding-top:calc(32px + env(safe-area-inset-top));gap:12px}.fit-logo{min-height:105px}.steroid-mark{width:clamp(100px,27vw,170px)}.fit-entry-bottom p{margin-bottom:12px}.fit-onboard-body{padding-top:18px}.fit-question{margin-bottom:16px}}@media(max-width:360px){.fit-onboard{padding-left:15px;padding-right:15px}.fit-entry{padding-left:18px;padding-right:18px}.fit-onboard-body{padding-top:22px}.answer-card{min-height:55px}.answer-icon{width:37px;height:37px}}@media(prefers-reduced-motion:reduce){.fit-action,.fit-outline,.answer-card{transition:none!important}}/* Authentication aligned to the same black/lime design language */
+.fit-onboard-footer .fit-action{min-height:56px}@media(max-height:740px){.fit-entry{padding-top:calc(32px + env(safe-area-inset-top));gap:12px}.fit-logo{min-height:105px}.steroid-mark{width:clamp(100px,27vw,170px)}.fit-entry-bottom p{margin-bottom:12px}.fit-onboard-body{padding-top:18px}.fit-question{margin-bottom:16px}}@media(max-width:360px){.fit-onboard{padding-left:15px;padding-right:15px}.fit-entry{padding-left:18px;padding-right:18px}.fit-onboard-body{padding-top:22px}.answer-card{min-height:55px}}@media(prefers-reduced-motion:reduce){.fit-action,.fit-outline,.answer-card{transition:none!important}}/* Authentication aligned to the same black/lime design language */
 
 
 .immersive-shell.is-auth{background:radial-gradient(ellipse 70% 32% at 5% 0%,#2d5416,transparent 72%),radial-gradient(ellipse 65% 30% at 100% 100%,#294b12,transparent 72%),#0d0f10}
@@ -511,7 +507,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .coherence-footer{position:relative;padding-top:12px;background:#FAF5EC}
 .coherence-footer .fit-outline{margin:0;background:#FFFCF7;color:#0B4D3B;border-color:#A9C1B0}@media(min-width:700px){.coherence-body{padding-top:38px}.coherence-choice{grid-template-columns:1fr 135px;align-items:center}.coherence-choice button{justify-content:center}}/* STEROID — logo net : typographie native + O kettlebell vectoriel{font-family:"Montserrat","Avenir Next",Arial,sans-serif;font-style:italic;font-weight:900;letter-spacing:-.055em;color:#0B4D3B;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 .fit-logo .steroid-mark{image-rendering:auto;filter:none}
-.answer-brand-icon{display:block;width:21px;height:21px;object-fit:contain;flex:none}
 .fit-onboard .answer-card.selected .answer-brand-icon{filter:brightness(0) saturate(100%) invert(100%)}
 .fit-onboard .answer-card .answer-icon{display:flex;align-items:center;justify-content:center}
 .fit-onboard .answer-card.selected .answer-icon{background:#F5E8D5}
@@ -644,7 +639,6 @@ button,input,select,textarea{font-family:Montserrat,system-ui,sans-serif}
 .settings-form label{display:grid;gap:7px;font-size:12px;font-weight:700;color:#0B4D3B}
 .settings-form input{width:100%;box-sizing:border-box;min-height:46px;border:1px solid #C3B9A8;border-radius:10px;background:#F5E8D5;padding:11px;color:#1A1A1A;font:500 15px Montserrat,system-ui,sans-serif}
 .settings-form input[readonly]{background:#F1F0EB;color:#53645A}
-.settings-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .settings-links{border-top:1px solid #D9CBB7;padding-top:14px}
 .settings-links button{padding:13px;text-align:left;border:1px solid #D9CBB7;border-radius:11px;background:#FFFCF7;color:#0B4D3B;font-weight:700}
 .settings-links .settings-logout{color:#A33737}
