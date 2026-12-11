@@ -987,4 +987,4 @@ html:not(.theme-dark) .shell:not(.immersive-shell) .topbar .account-menu-trigger
 .fit-day-count.is-short{color:#8a3b12;font-weight:800}
 
 /* Titres de section : une seule typographie (Archivo, 20 px) pour « Ta semaine », « Par muscle » et les cartes. */
-.v2-section-title,.v2-week-head h2{font-family:Archivo,Inter,sans-serif;font-weight:900;font-size:20px;line-height:1.2;margin:0 0 4px;letter-spacing:-.2px}
+.v2-section-title,.v2-week-head h2{font-family:Archivo,Inter,sans-serif;font-weight:900;font-size:20px;line-height:1.2;letter-spacing:-.2px}
