@@ -1043,3 +1043,5 @@ html.theme-dark .shell:not(.immersive-shell) .tabbar button.active{background:rg
 @media (prefers-reduced-transparency:reduce){
  .shell:not(.immersive-shell) .tabbar{background:#FFFCF7!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
+/* Pendant une séance, la barre reste masquée (ma règle en verre ne doit pas la réafficher). */
+.shell.is-v2-session:not(.immersive-shell) .tabbar{display:none!important}
