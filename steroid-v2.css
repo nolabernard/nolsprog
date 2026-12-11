@@ -1059,3 +1059,8 @@ html:not(.theme-dark) .shell:not(.immersive-shell) .topbar .account-menu-trigger
 .shell.is-v2-session .toast{bottom:calc(14px + env(safe-area-inset-bottom))!important}
 .v2-compare b{white-space:nowrap}
 .v2-compare span{font-variant-numeric:tabular-nums}
+
+/* Questionnaire : pied de page toujours visible, compteur de jours, séances de la séance. */
+.fit-onboard-footer{position:sticky;bottom:0;z-index:5;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.fit-day-count{margin:8px 0 4px;font-size:13px;color:var(--muted,#52695B);font-weight:650}
+.fit-day-count.is-short{color:#8a3b12;font-weight:800}

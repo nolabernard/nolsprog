@@ -472,7 +472,7 @@ function create(ctx){
     S.sheet={type:'recap',session:d.session};break;
    case 'v2-recap-choose':S.sheet={type:'recap',session:d.session,choosing:true};break;
    case 'v2-abandon':{
-    if(!w)return;
+    if(!w)return;S.sheet=null;
     if(w.exercises.some(e=>e.sets.some(s=>s.completed))&&!await confirm('Les séries déjà validées ne compteront pas : la séance entière est abandonnée.',{title:'Abandonner la séance ?',ok:'Abandonner',cancel:'Continuer la séance'}))return;
     if(!w.exercises.some(e=>e.sets.some(s=>s.completed))&&!await confirm('Elle ne comptera pas : la séance restera à faire.',{title:'Abandonner la séance ?',ok:'Abandonner',cancel:'Continuer la séance'}))return;
     S.store.abandon();S.view='home';S.rest=null;S.sheet=null;S.index=0;saveUi();scheduleFlush();notice('Séance abandonnée : elle n’est pas comptée.');break;
