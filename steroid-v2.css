@@ -998,7 +998,7 @@ html.theme-dark .v2-guide-count,html.theme-dark .v2-guide .v2-guide-hint,html.th
  box-sizing:border-box!important;padding:6px!important;margin:0!important;
  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;align-items:stretch!important;
  border:1px solid rgba(255,255,255,.6)!important;border-radius:999px!important;
- background:rgba(255,252,247,.55)!important;
+ background:rgba(255,252,247,.86)!important;
  -webkit-backdrop-filter:blur(26px) saturate(180%)!important;backdrop-filter:blur(26px) saturate(180%)!important;
  box-shadow:0 10px 30px rgba(11,77,59,.18),0 1px 3px rgba(11,77,59,.10),inset 0 1px 0 rgba(255,255,255,.75)!important;
  overflow:visible!important;isolation:isolate;z-index:30!important;
@@ -1029,12 +1029,12 @@ html.theme-dark .v2-guide-count,html.theme-dark .v2-guide .v2-guide-hint,html.th
  font-size:11px!important;line-height:14px!important;font-weight:inherit!important;color:inherit!important;text-align:center!important;
 }
 .shell:not(.immersive-shell) .tabbar button.active{
- background:rgba(11,77,59,.12)!important;color:#0B4D3B!important;font-weight:700!important;
+ background:rgba(11,77,59,.16)!important;color:#0B4D3B!important;font-weight:700!important;
 }
 .shell:not(.immersive-shell) .tabbar button:not(.active):active{background:rgba(11,77,59,.06)!important;transform:scale(.97)!important}
 .shell:not(.immersive-shell) .tabbar button:focus-visible{outline:2px solid #0B4D3B;outline-offset:-2px}
 html.theme-dark .shell:not(.immersive-shell) .tabbar{
- background:rgba(24,36,52,.55)!important;border-color:rgba(255,255,255,.14)!important;
+ background:rgba(24,36,52,.84)!important;border-color:rgba(255,255,255,.14)!important;
  box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)!important;
 }
 html.theme-dark .shell:not(.immersive-shell) .tabbar button,
@@ -1045,3 +1045,10 @@ html.theme-dark .shell:not(.immersive-shell) .tabbar button.active{background:rg
 }
 /* Pendant une séance, la barre reste masquée (ma règle en verre ne doit pas la réafficher). */
 .shell.is-v2-session:not(.immersive-shell) .tabbar{display:none!important}
+
+/* Relecture accessibilité : focus visible en clair, cibles tactiles de 44 px, guide hors de la rangée d'actions. */
+html:not(.theme-dark) .shell:not(.immersive-shell) .topbar .icon-btn:focus-visible,
+html:not(.theme-dark) .shell:not(.immersive-shell) .topbar .account-menu-trigger:focus-visible{outline:3px solid #0B4D3B!important;outline-offset:2px}
+.shell .v2-step{min-width:44px!important;min-height:44px!important}
+.shell:not(.immersive-shell) .tabbar button .tab-label{font-size:12px!important}
+.shell.is-v2-session .v2-guide{top:max(10px,calc(env(safe-area-inset-top) + 8px))!important;bottom:auto!important}
