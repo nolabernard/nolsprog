@@ -98,7 +98,9 @@ const legacy=[{day:'Lundi',title:'Push A',ex:[{name:'Développé couché barre',
   await h5.handle('v2-back');await h5.handle('v2-finish');
   assert.match(h5.todayHTML(),/Nouveau record : Développé couché barre : 62,5 kg × 8 \(\+2,5 kg\)/);
   await h5.handle('v2-close-summary');
-  assert.match(h5.todayHTML(),/Record récent : Développé couché barre, 62,5 kg × 8/);
+  // Le dernier record n'est plus répété en ligne : il reste visible dans la tuile « Records ».
+  assert.match(h5.todayHTML(),/Records<\/span><b>\d+<\/b><small>dernier : Développé couché barre<\/small>/);
+  assert.doesNotMatch(h5.todayHTML(),/v2-record-line/);
   // Séance du jour déjà affichée en haut : pas de carte « Dernière séance » en double.
   assert.doesNotMatch(h5.todayHTML(),/data-action="v2-last-open"/);assert.match(h5.todayHTML(),/Séance faite aujourd’hui[^]*Push A/);
   const lastId=h5.state().workouts.find(w=>w.status==='completed').id;
