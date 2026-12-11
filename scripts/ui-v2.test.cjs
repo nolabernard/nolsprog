@@ -37,10 +37,10 @@ assert.doesNotMatch(h,/data-action="v2-choose"|data-action="v2-skip"|quand même
  const c=UI.recapSheet({session:haut,remaining:[haut,bas],choosing:true,planned:'s1'});assert.match(c,/data-action="v2-recap" data-session="s2"/);assert.match(c,/Haut A · prévue/);}
 assert.match(UI.skipSheet({session:haut}),/data-reason="envie"[^]*Pas envie aujourd’hui/);
 // Indicateurs de l'accueil.
-{const view={days:Array.from({length:7},(_,k)=>({state:k<5?'done':k===5?'skipped':'',today:k===6,planned:false})),done:5,goal:6,skipped:1,sets:101,volume:12480,prevVolume:11200,streak:2};
+{const view={days:Array.from({length:7},(_,k)=>({state:k<5?'done':k===5?'skipped':'',today:k===6,planned:false})),done:5,goal:6,skipped:1,sets:101,volume:12480,prevVolume:11200,prevPrevVolume:10000,streak:2};
  const hv=UI.home({next:{session:haut,planned:haut,reason:'sequence'},cycle:{sessions:[haut]},view,stats:{records:3,lastRecord:'dernier : Squat'}});
  assert.match(hv,/Ta semaine/);assert.doesNotMatch(hv,/encore 1/,'pas de doublon avec l’anneau');assert.match(hv,/is-skipped/);assert.match(hv,/is-today/);
- assert.match(hv,/101/);assert.match(hv,/12,5 t/);assert.match(hv,/Volume soulevé<\/span><b[^>]*>12,5 t<\/b><small>cette semaine<\/small>/);assert.match(hv,/2 semaines/);assert.match(hv,/>3</);
+ assert.match(hv,/101/);assert.match(hv,/Volume soulevé<\/span><b[^>]*>11,2 t<\/b><small>semaine passée · \+12 % vs la précédente<\/small>/);assert.match(hv,/2 semaines/);assert.match(hv,/>3</);
  assert.match(hv,/data-action="v2-recap" data-session="s1"[^>]*>[^]*Commencer/);
  assert.match(UI.home({next:{session:haut,planned:haut,reason:'sequence'},cycle:{sessions:[haut]},week:{done:7,goal:6}}),/6<small>\/6 \+1<\/small>/,'jamais plus que l’objectif');}
 // Séance : pas de « Terminer » sans série validée.

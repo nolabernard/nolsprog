@@ -131,7 +131,7 @@ function countable(workouts,setLogs,cardioLogs,{truncated=false}={}){
 function weekView(cycle,workouts,setLogs,now=Date.now()){
  if(!cycle)return null;
  const start=weekStart(now),d0=new Date(start),dayAt=k=>new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+k).getTime();
- const end=dayAt(7),prevStart=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-7).getTime();
+ const end=dayAt(7),prevStart=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-7).getTime(),prevPrevStart=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-14).getTime();
  const goal=Math.max(1,Number(cycle.sessions_per_week)||(cycle.sessions||[]).length||1);
  const planned=Array.isArray(cycle.preferred_days)?cycle.preferred_days:[];
  const mine=(workouts||[]).filter(w=>w.cycle_id===cycle.id&&w.ended_at);
@@ -145,11 +145,11 @@ function weekView(cycle,workouts,setLogs,now=Date.now()){
  const skipped=mine.filter(w=>w.status==='skipped'&&dayAtOf(w)>=start&&dayAtOf(w)<end).length;
  // Date de la séance (pas celle de la série : les séries copiées de la V1 portent la date de la copie).
  const counted=new Map((workouts||[]).filter(w=>w.status==='completed'&&w.ended_at).map(w=>[w.id,dayAtOf(w)]));
- let sets=0,volume=0,prevVolume=0;
+ let sets=0,volume=0,prevVolume=0,prevPrevVolume=0;
  for(const r of setLogs||[]){
   if(!r.completed||!counted.has(r.workout_id))continue;const at=counted.get(r.workout_id);
   const v=r.weight!=null&&r.reps!=null?Number(r.weight)*Number(r.reps):0;
-  if(at>=start&&at<end){sets++;volume+=v}else if(at>=prevStart&&at<start)prevVolume+=v;
+  if(at>=start&&at<end){sets++;volume+=v}else if(at>=prevStart&&at<start)prevVolume+=v;else if(at>=prevPrevStart&&at<prevStart)prevPrevVolume+=v;
  }
  // Semaines pleines d'affilée à l'objectif, en remontant depuis la semaine dernière (+ la semaine en cours si atteinte).
  let streak=done>=goal?1:0;const cycleStart=Date.parse(cycle.started_at)||0;
@@ -159,7 +159,7 @@ function weekView(cycle,workouts,setLogs,now=Date.now()){
   const n=mine.filter(w=>w.status==='completed'&&dayAtOf(w)>=a&&dayAtOf(w)<b).length;
   if(n>=goal)streak++;else break;
  }
- return {days,done,goal,skipped,sets,volume:Math.round(volume),prevVolume:Math.round(prevVolume),streak};
+ return {days,done,goal,skipped,sets,volume:Math.round(volume),prevVolume:Math.round(prevVolume),prevPrevVolume:Math.round(prevPrevVolume),streak};
 }
 // Où on en est dans le programme : semaine en cours (depuis le début du cycle) et séances faites sur le total prévu.
 function cycleStatus(cycle,workouts,now=Date.now()){

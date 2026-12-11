@@ -115,9 +115,11 @@ function weekSection(v,cardio){
 const fmtKg=v=>v>=1000?(v/1000).toLocaleString('fr-FR',{maximumFractionDigits:1})+' t':Number(v).toLocaleString('fr-FR')+' kg';
 // Indicateurs : uniquement des chiffres issus des séries validées (aucune estimation présentée comme exacte).
 function tiles(v,stats={}){
+ // Volume : semaine passée (complète) contre la précédente, pour comparer semaine après semaine.
+ const pw=v.prevVolume||0,pp=v.prevPrevVolume||0,delta=pp>0?Math.round((pw-pp)/pp*100):null;
  const t=[
   ['Séries validées',String(v.sets),'cette semaine'],
-  ['Volume soulevé',fmtKg(v.volume),'cette semaine'],
+  ['Volume soulevé',fmtKg(pw),delta==null?'semaine passée':'semaine passée · '+(delta>=0?'+':'−')+Math.abs(delta)+' % vs la précédente'],
   ['Régularité',v.streak?plural(v.streak,'semaine','semaines'):'—',v.streak?'d’affilée à l’objectif':'atteins l’objectif cette semaine'],
   ['Records',stats.records==null?'—':String(stats.records),stats.lastRecord||'pendant ce cycle']];
  return '<section class="v2-tiles" aria-label="Tes indicateurs">'+t.map(([a,b,c])=>'<div class="v2-tile"><span>'+esc(a)+'</span><b'+(String(b).length>6?' class="is-long"':'')+'>'+esc(b)+'</b><small>'+esc(c)+'</small></div>').join('')+'</section>';
