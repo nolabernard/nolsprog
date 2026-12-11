@@ -82,7 +82,7 @@ function home({next,nextTraining=null,hasHistory=false,cycle,progress=0,minutes,
  const s=next.session,count=(s.exercises||[]).length;
  if(active)return '<section class="v2-home">'+head+bar+'<section class="v2-next" aria-label="Séance en cours"><p class="v2-next-kicker">Séance en cours</p><h2 class="v2-next-title">'+esc(active.title)+'</h2><p>'+active.done+' / '+plural(active.total,'série validée','séries validées')+'</p><button type="button" class="v2-btn v2-btn--light v2-btn--big" data-action="v2-back">'+icon('play')+'Reprendre la séance</button></section></section>';
  const wk=view?{done:view.done,goal:view.goal}:week;
- const extras=()=>(view?weekSection(view,cardio):(weekLine||record||rhythm||cardio)?weekCard({weekLine,record,rhythm,cardio}):'')+(view?tiles(view,stats)+(record?'<p class="v2-record-line">'+icon('trophy','v2-ic v2-ic--sm')+esc(record)+'</p>':''):'')+(last&&!(next.reason==='tomorrow'&&next.today&&last.id===next.today.id)?lastCard(last):'');
+ const extras=()=>(view?weekSection(view,cardio):(weekLine||record||rhythm||cardio)?weekCard({weekLine,record,rhythm,cardio}):'')+(view?tiles(view,stats):'')+(last&&!(next.reason==='tomorrow'&&next.today&&last.id===next.today.id)?lastCard(last):'');
  if(next.reason==='tomorrow'){
   // Séance du jour faite ou passée : repos, la suivante attend demain. Pas de bouton Démarrer.
   const t=next.today,skipped=t.status==='skipped';
@@ -115,13 +115,12 @@ function weekSection(v,cardio){
 const fmtKg=v=>v>=1000?(v/1000).toLocaleString('fr-FR',{maximumFractionDigits:1})+' t':Number(v).toLocaleString('fr-FR')+' kg';
 // Indicateurs : uniquement des chiffres issus des séries validées (aucune estimation présentée comme exacte).
 function tiles(v,stats={}){
- const delta=v.prevVolume>0?Math.round((v.volume-v.prevVolume)/v.prevVolume*100):null;
  const t=[
   ['Séries validées',String(v.sets),'cette semaine'],
-  ['Volume soulevé',fmtKg(v.volume),delta==null?'cette semaine':(delta>=0?'+':'')+delta+' % vs semaine dernière'],
+  ['Volume soulevé',fmtKg(v.volume),'cette semaine'],
   ['Régularité',v.streak?plural(v.streak,'semaine','semaines'):'—',v.streak?'d’affilée à l’objectif':'atteins l’objectif cette semaine'],
   ['Records',stats.records==null?'—':String(stats.records),stats.lastRecord||'pendant ce cycle']];
- return '<section class="v2-tiles" aria-label="Tes indicateurs">'+t.map(([a,b,c])=>'<div class="v2-tile"><span>'+esc(a)+'</span><b>'+esc(b)+'</b><small>'+esc(c)+'</small></div>').join('')+'</section>';
+ return '<section class="v2-tiles" aria-label="Tes indicateurs">'+t.map(([a,b,c])=>'<div class="v2-tile"><span>'+esc(a)+'</span><b'+(String(b).length>6?' class="is-long"':'')+'>'+esc(b)+'</b><small>'+esc(c)+'</small></div>').join('')+'</section>';
 }
 // Dernière séance effectuée : un appui ouvre son détail dans Progrès.
 // Durée d'une séance : « < 1 min » sous une minute, comme sur l'écran de fin.
@@ -375,8 +374,8 @@ function volumeCard(weeks=[],line=''){const f0=weeks.findIndex(w=>w.volume>0);if
  // Tendance sur des semaines complètes : la semaine passée contre celle d'avant (la semaine en cours vient parfois de commencer).
  const max=Math.max(...weeks.map(w=>w.volume),1),cur=weeks.at(-1),prev=weeks.at(-2),before=weeks.at(-3),p=prev&&before?pct(prev.volume,before.volume):null;
  const label=t=>{const x=new Date(t);return x.getDate()+(x.getDate()<=7||t===weeks[0].week?' '+MON[x.getMonth()]:'')};
- return '<section class="v2-card v2-volume"><div class="v2-card-row"><h2 class="v2-card-title">Volume par semaine</h2>'+(p!=null?'<span class="v2-volume-trend'+(p<0?' is-down':'')+'">'+'Semaine dernière : '+(p>0?'+':p<0?'−':'')+Math.abs(p)+' %</span>':'')+'</div>'
-  +'<div class="v2-bars" role="img" aria-label="Volume des '+weeks.length+' dernières semaines, cette semaine '+Math.round(cur.volume).toLocaleString('fr-FR')+' kg">'+weeks.map((w,i)=>'<div><span class="'+(i===weeks.length-1?'is-now':'')+'" style="height:'+Math.max(4,Math.round(w.volume/max*96))+'px"></span><small>'+esc(label(w.week))+'</small></div>').join('')+'</div>'
+ return '<section class="v2-card v2-volume"><div class="v2-card-row"><h2 class="v2-card-title">Volume par semaine</h2>'+(p!=null?'<span class="v2-volume-trend'+(p<0?' is-down':'')+'">'+'Semaine passée : '+(p>0?'+':p<0?'−':'')+Math.abs(p)+' % vs la précédente</span>':'')+'</div>'
+  +'<div class="v2-bars" role="img" aria-label="Volume des '+weeks.length+' dernières semaines, cette semaine '+Math.round(cur.volume).toLocaleString('fr-FR')+' kg">'+weeks.map((w,i)=>'<div><b class="v2-bar-val">'+fmtKg(w.volume)+'</b><span class="'+(i===weeks.length-1?'is-now':'')+'" style="height:'+Math.max(4,Math.round(w.volume/max*96))+'px"></span><small>'+esc(label(w.week))+'</small></div>').join('')+'</div>'
   +'<p class="v2-muted">Cette semaine : '+Math.round(cur.volume).toLocaleString('fr-FR')+' kg'+(line?' · '+esc(line):'')+'</p></section>';
 }
 // Régularité : une ligne par semaine (lundi → dimanche), les 4 dernières semaines.
