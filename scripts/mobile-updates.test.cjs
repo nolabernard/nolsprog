@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('app-updates.js','utf8'),html=fs.readFileSync('index.html','utf8'),deploy=fs.readFileSync('.github/workflows/deploy.yml','utf8'),app=fs.readFileSync('app.js','utf8');
 assert(html.includes('app-updates.js'));assert(html.includes('name="steroid-version" content="dev"'));
-assert(deploy.includes("version.json"));assert(deploy.includes("path: dist"));assert(deploy.includes("GITHUB_SHA"));assert(app.includes('hasPendingChanges(A.session?.user?.id)'));
+assert(deploy.includes("version.json"));assert(deploy.includes("path: dist"));assert(deploy.includes("git', 'rev-parse', 'HEAD")&&deploy.includes("ref: main"),"version construite = dernière version de main");assert(app.includes('hasPendingChanges(A.session?.user?.id)'));
 const old='a'.repeat(40),fresh='b'.repeat(40);
 let isSafe=false,latest=old,redirect='',checks=0,updateCount=0,timeout=null,interval=null;
 const elements=new Map();

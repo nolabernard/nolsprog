@@ -18,6 +18,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Toujours la dernière version de main : deux fusions rapprochées ne doivent jamais remettre en ligne
+          # la plus ancienne si son déploiement passe après celui de la plus récente.
+          ref: main
       - name: Run all checks
         run: ./scripts/test-all.sh
       - name: Setup Pages
@@ -29,8 +33,9 @@ jobs:
           mkdir -p dist
           cp *.js *.css *.html *.webmanifest *.svg *.png dist/
           python3 - <<'PY'
-          import json, os, pathlib, re
-          sha = os.environ['GITHUB_SHA']
+          import json, os, pathlib, re, subprocess
+          # Version réellement construite (main à jour), pas celle qui a déclenché le déploiement.
+          sha = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()
           dest = pathlib.Path('dist')
           (dest / 'version.json').write_text(json.dumps({'version': sha}) + '\n')
           html = (dest / 'index.html').read_text()
