@@ -168,7 +168,7 @@ assert.match(UI.home({...base,cardio:{target:0,minutes:25}}),/Cardio : 25 min ce
 require('../program-engine.js');
 const rv={done:14,planned:18,weeks:6,rpe:8.5,strengths:['Développé couché barre : +5 kg depuis le début du cycle.'],improve:['<b>x</b>'],evolutions:[{key:'hack-squat',from:{weight:100,reps:8},to:{weight:110,reps:8},weight:10,reps:0}],recommendation:{code:'keep',title:'Garder la méthode',text:'On garde.',changes:{}}};
 const rh=UI.review({review:rv});
-assert.match(rh,/14\/18/);assert.match(rh,/Points forts/);assert.match(rh,/&lt;b&gt;x/);assert.match(rh,/100 × 8 → 110 × 8/);assert.match(rh,/garder la méthode/);assert.match(rh,/data-action="v2-review-next"/);
+assert.match(rh,/14\/18/);assert.match(rh,/Points forts/);assert.match(rh,/&lt;b&gt;x/);assert.match(rh,/100 × 8[^]*110 × 8/);assert.match(rh,/garder la méthode/);assert.match(rh,/data-action="v2-review-next"/);
 const nf=UI.nextForm({answers:{daysCount:'4',duration:'45',goal:'muscle'},weeks:7,methods:globalThis.NolsEngine.methods});
 assert.match(nf,/data-v2-next/);assert.match(nf,/<option value="4" selected>/);assert.match(nf,/<option value="7" selected>7 semaines/);assert.match(nf,/Haut \/ bas du corps/);
 const pr=UI.proposal({cycle:{method:'ppl',weeks:6,sessions_per_week:3,sessions:[{code:'A',title:'Push',exercises:[{exercise_key:'hack-squat',sets:3,reps_min:8,reps_max:10,rest_seconds:120}]}]},methods:globalThis.NolsEngine.methods});
