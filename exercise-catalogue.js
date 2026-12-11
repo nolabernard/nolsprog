@@ -15,9 +15,9 @@ const STRESS={
  poignets:['developpe-couche-barre','pompes','pompes-inclinees','dips','curl-barre-ez']
 };
 const MACHINE=['developpe-incline-machine','developpe-convergent-pectoraux','pec-deck','tirage-vertical-prise-neutre','tirage-vertical-prise-large','tractions-assistees','rowing-machine-appui-poitrine','rowing-unilateral-appui-poitrine','hack-squat','presse-a-cuisses','leg-curl-assis','leg-curl-allonge','leg-extension','mollets-debout','mollets-assis','mollets-machine','developpe-epaules-machine','elevations-laterales-machine','reverse-pec-deck','curl-pupitre','crunch-machine'];
-const CORPS=['squat-au-poids-du-corps','squat-tempo','fentes-arriere','fentes-laterales','pont-fessier','pompes','pompes-inclinees','pompes-sur-avant-bras','pompes-avant-bras-inclinees','dips','tractions','gainage','gainage-lateral','crunch','releves-de-genoux-suspendu'];
+const CORPS=['squat-au-poids-du-corps','squat-tempo','fentes-arriere','fentes-laterales','pont-fessier','pompes','pompes-inclinees','pompes-sur-avant-bras','pompes-avant-bras-inclinees','dips','tractions','gainage','gainage-lateral','crunch','releves-de-genoux-suspendu','rowing-sous-table','rowing-serviette-porte'];
 // Exercice de salle possible à domicile avec haltères et ce matériel.
-const HOME_WITH={'developpe-couche-halteres':'banc','developpe-incline-halteres':'banc'};
+const HOME_WITH={'developpe-couche-halteres':'banc','developpe-incline-halteres':'banc','rowing-haltere-un-bras-banc':'banc'};
 function tag(e){
  const stress=ZONES.filter(z=>STRESS[z].includes(e.key));
  const stability=MACHINE.includes(e.key)?'machine':CORPS.includes(e.key)?'corps':/poulie|smith|guide|elastique|t-bar/.test(e.key)?'guide':'libre';
@@ -81,6 +81,9 @@ const CATALOGUE=Object.freeze([
  {key:"pompes-sur-avant-bras",name:"Pompes sur avant-bras",pattern:"pushH",muscle:"Pectoraux",role:"base",equipment:["none"],aliases:[]},
  {key:"pompes-avant-bras-inclinees",name:"Pompes avant-bras inclinées",pattern:"pushH",muscle:"Pectoraux",role:"base",equipment:["none"],aliases:[]},
  {key:"rowing-avec-sac-a-dos",name:"Rowing avec sac à dos",pattern:"pullH",muscle:"Dos",role:"base",equipment:["none"],aliases:[]},
+ {key:"rowing-sous-table",name:"Rowing sous table",pattern:"pullH",muscle:"Dos",role:"base",equipment:["none"],aliases:[]},
+ {key:"rowing-serviette-porte",name:"Rowing serviette à la porte",pattern:"pullH",muscle:"Dos",role:"base",equipment:["none"],aliases:[]},
+ {key:"rowing-haltere-un-bras-banc",name:"Rowing haltère un bras sur banc",pattern:"pullH",muscle:"Dos",role:"base",equipment:["gym"],aliases:[]},
  // Ajouts V2 (noms saisis par les utilisateurs, novembre 2026)
  {key:"dips",name:"Dips",pattern:"pushH",muscle:"Pectoraux",role:"base",equipment:["gym"],aliases:[]},
  {key:"squeeze-press",name:"Squeeze press",pattern:"pushH",muscle:"Pectoraux",role:"base",equipment:["dumbbells", "gym"],aliases:["squeese press"]},
