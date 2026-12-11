@@ -988,3 +988,58 @@ html.theme-dark .v2-guide-count,html.theme-dark .v2-guide .v2-guide-hint,html.th
 @keyframes v2-pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 .v2-rest-finish{margin-top:12px;width:100%}
 @media (prefers-reduced-motion:reduce){.v2-confetti{display:none}.v2-summary.is-celebrating .v2-done-mark{animation:none}}
+
+/* Barre du bas en verre translucide, façon iOS : une seule capsule flottante, 3 entrées égales,
+   pastille verte sous l'onglet actif. Dernière règle du fichier : elle prime sur les anciennes couches de styles.css. */
+.shell:not(.immersive-shell) .tabbar{
+ position:fixed!important;left:50%!important;right:auto!important;top:auto!important;
+ bottom:calc(10px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;
+ width:min(420px,calc(100% - 24px))!important;height:auto!important;min-height:66px!important;
+ box-sizing:border-box!important;padding:6px!important;margin:0!important;
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;align-items:stretch!important;
+ border:1px solid rgba(255,255,255,.6)!important;border-radius:999px!important;
+ background:rgba(255,252,247,.55)!important;
+ -webkit-backdrop-filter:blur(26px) saturate(180%)!important;backdrop-filter:blur(26px) saturate(180%)!important;
+ box-shadow:0 10px 30px rgba(11,77,59,.18),0 1px 3px rgba(11,77,59,.10),inset 0 1px 0 rgba(255,255,255,.75)!important;
+ overflow:visible!important;isolation:isolate;z-index:30!important;
+}
+.shell:not(.immersive-shell) .tabbar::before{display:none!important}
+.shell:not(.immersive-shell) .tabbar button,
+.shell:not(.immersive-shell) .tabbar button.tab-main,
+.shell:not(.immersive-shell) .tabbar button.active{
+ position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+ width:auto!important;height:auto!important;min-height:54px!important;margin:0!important;padding:4px 2px!important;
+ border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;
+ color:#4E6258!important;font-size:11px!important;font-weight:600!important;transform:none!important;
+ transition:background 240ms ease,color 240ms ease;
+}
+.shell:not(.immersive-shell) .tabbar button .tabicon,
+.shell:not(.immersive-shell) .tabbar button.tab-main .tabicon{
+ position:static!important;top:auto!important;left:auto!important;transform:none!important;
+ width:26px!important;height:26px!important;margin:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;color:inherit!important;box-shadow:none!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+}
+.shell:not(.immersive-shell) .tabbar button .tabicon svg,
+.shell:not(.immersive-shell) .tabbar button.tab-main .tabicon svg{width:24px!important;height:24px!important}
+.shell:not(.immersive-shell) .tabbar button .tab-label,
+.shell:not(.immersive-shell) .tabbar button.tab-main .tab-label{
+ position:static!important;left:auto!important;right:auto!important;bottom:auto!important;
+ font-size:11px!important;line-height:14px!important;font-weight:inherit!important;color:inherit!important;text-align:center!important;
+}
+.shell:not(.immersive-shell) .tabbar button.active{
+ background:rgba(11,77,59,.12)!important;color:#0B4D3B!important;font-weight:700!important;
+}
+.shell:not(.immersive-shell) .tabbar button:not(.active):active{background:rgba(11,77,59,.06)!important;transform:scale(.97)!important}
+.shell:not(.immersive-shell) .tabbar button:focus-visible{outline:2px solid #0B4D3B;outline-offset:-2px}
+html.theme-dark .shell:not(.immersive-shell) .tabbar{
+ background:rgba(24,36,52,.55)!important;border-color:rgba(255,255,255,.14)!important;
+ box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)!important;
+}
+html.theme-dark .shell:not(.immersive-shell) .tabbar button,
+html.theme-dark .shell:not(.immersive-shell) .tabbar button.tab-main{color:#B4C1D0!important}
+html.theme-dark .shell:not(.immersive-shell) .tabbar button.active{background:rgba(184,243,107,.16)!important;color:#B8F36B!important}
+@media (prefers-reduced-transparency:reduce){
+ .shell:not(.immersive-shell) .tabbar{background:#FFFCF7!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
