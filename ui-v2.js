@@ -349,7 +349,7 @@ function regularityCard(r){
  const first=(new Date(r.year,r.month,1).getDay()+6)%7,n=new Date(r.year,r.month+1,0).getDate(),done=new Set(r.days);
  let cells='';for(let i=0;i<first;i++)cells+='<i></i>';
  for(let d=1;d<=n;d++)cells+='<i class="'+(done.has(d)?'is-done':'')+(d===r.today?' is-today':'')+'" aria-label="'+d+' '+MONTH_NAMES[r.month]+(done.has(d)?', séance faite':'')+'">'+d+'</i>';
- return '<section class="v2-card v2-regular"><div class="v2-regular-head"><span class="v2-streak-big">'+icon('flame')+'<b>'+r.streak+'</b></span><span><b>'+(r.streak>1?r.streak+' semaines d’affilée':r.streak===1?'1 semaine':'Nouvelle série à lancer')+'</b><small>'+plural(r.days.length,'séance','séances')+' en '+MONTH_NAMES[r.month]+'</small></span></div>'
+ return '<section class="v2-card v2-regular"><div class="v2-regular-head"><span class="v2-streak-big">'+icon('flame')+'<b>'+r.streak+'</b></span><span><b>'+(r.streak>1?r.streak+' semaines d’affilée avec une séance':r.streak===1?'1 semaine':'Nouvelle série à lancer')+'</b><small>'+plural(r.days.length,'séance','séances')+' en '+MONTH_NAMES[r.month]+'</small></span></div>'
   +'<div class="v2-cal" role="img" aria-label="Calendrier de '+MONTH_NAMES[r.month]+' : '+plural(r.days.length,'jour entraîné','jours entraînés')+'"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>'+cells+'</div></section>';
 }
 // Page Progrès : Résumé (dernier record, volume par semaine, régularité, à relancer, détail par muscle), Séances, Corps.
@@ -370,19 +370,19 @@ function recordHero(r,userExercises){
  const delta=r.kind==='weight'?'+'+kg(r.delta)+' kg par rapport à ton ancien record':'+'+plural(r.delta,'répétition','répétitions')+' à la même charge';
  return '<section class="v2-record-hero"><span class="v2-record-kicker">Dernier record · '+esc(dayText(r.date))+'</span><span class="v2-record-name">'+esc(nameOf(r.key,userExercises))+'</span><span class="v2-record-value">'+kg(r.weight)+' kg <small>× '+r.reps+'</small></span><span class="v2-record-delta">'+esc(delta)+'</span></section>';
 }
-function volumeCard(weeks=[],line=''){
+function volumeCard(weeks=[],line=''){const f0=weeks.findIndex(w=>w.volume>0);if(f0>0)weeks=weeks.slice(f0);
  if(!weeks.length||!weeks.some(w=>w.volume))return '';
  // Tendance sur des semaines complètes : la semaine passée contre celle d'avant (la semaine en cours vient parfois de commencer).
  const max=Math.max(...weeks.map(w=>w.volume),1),cur=weeks.at(-1),prev=weeks.at(-2),before=weeks.at(-3),p=prev&&before?pct(prev.volume,before.volume):null;
  const label=t=>{const x=new Date(t);return x.getDate()+(x.getDate()<=7||t===weeks[0].week?' '+MON[x.getMonth()]:'')};
- return '<section class="v2-card v2-volume"><div class="v2-card-row"><h2 class="v2-card-title">Volume par semaine</h2>'+(p!=null?'<span class="v2-volume-trend'+(p<0?' is-down':'')+'">'+'Semaine passée : '+(p>0?'+':p<0?'−':'')+Math.abs(p)+' %</span>':'')+'</div>'
+ return '<section class="v2-card v2-volume"><div class="v2-card-row"><h2 class="v2-card-title">Volume par semaine</h2>'+(p!=null?'<span class="v2-volume-trend'+(p<0?' is-down':'')+'">'+'Semaine dernière : '+(p>0?'+':p<0?'−':'')+Math.abs(p)+' %</span>':'')+'</div>'
   +'<div class="v2-bars" role="img" aria-label="Volume des '+weeks.length+' dernières semaines, cette semaine '+Math.round(cur.volume).toLocaleString('fr-FR')+' kg">'+weeks.map((w,i)=>'<div><span class="'+(i===weeks.length-1?'is-now':'')+'" style="height:'+Math.max(4,Math.round(w.volume/max*96))+'px"></span><small>'+esc(label(w.week))+'</small></div>').join('')+'</div>'
   +'<p class="v2-muted">Cette semaine : '+Math.round(cur.volume).toLocaleString('fr-FR')+' kg'+(line?' · '+esc(line):'')+'</p></section>';
 }
 // Régularité : une ligne par semaine (lundi → dimanche), les 4 dernières semaines.
 function gridCard(g){
  if(!g)return '';
- return '<section class="v2-card v2-grid-card"><div class="v2-card-row"><h2 class="v2-card-title">Régularité</h2><span class="v2-grid-streak">'+(g.streak>1?g.streak+' semaines d’affilée':g.streak===1?'1 semaine':'Nouvelle série à lancer')+'</span></div>'
+ return '<section class="v2-card v2-grid-card"><div class="v2-card-row"><h2 class="v2-card-title">Régularité</h2><span class="v2-grid-streak">'+(g.streak>1?g.streak+' semaines d’affilée avec une séance':g.streak===1?'1 semaine':'Nouvelle série à lancer')+'</span></div>'
   +'<div class="v2-grid" role="img" aria-label="'+plural(g.count,'séance','séances')+' sur les 4 dernières semaines">'+g.weeks.flat().map(c=>'<i class="'+(c.done?'is-done':'')+(c.today?' is-today':'')+(c.future?' is-future':'')+'"></i>').join('')+'</div>'
   +'<p class="v2-muted">Une ligne par semaine, du lundi au dimanche. Le calendrier du mois est dans Séances.</p></section>';
 }
@@ -479,7 +479,7 @@ function recapCard({answers={},preview=null,methods={}}={}){
 function durationText(answers,preview,lab){
  const base=lab('duration',answers.duration),est=globalThis.NolsEngine?.estimatedMinutes,m=(preview?.sessions||[]).map(s=>est?est(s.exercises||[]):0).filter(Boolean);
  if(!m.length)return base;const lo=Math.min(...m),hi=Math.max(...m);
- return base+' au maximum · séances estimées à '+(lo===hi?'≈ '+lo:lo+' à '+hi)+' min, échauffement compris';
+ return base+' au maximum · séances d’environ '+(lo===hi?lo+' min':'entre '+lo+' et '+hi+' min')+', échauffement compris';
 }
 // Fourchettes de répétitions réellement générées, par rôle (base / finition) ; le gainage, compté en secondes, est exclu.
 function repsLine(preview){

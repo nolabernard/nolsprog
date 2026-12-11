@@ -691,7 +691,7 @@ button,input,select,textarea{font-family:Montserrat,system-ui,sans-serif}
 .header-actions{position:relative;display:flex;align-items:center;gap:8px}
 .account-menu-trigger{font-size:26px!important;line-height:1!important;letter-spacing:1px}
 .account-popover{position:absolute;right:0;top:calc(100% + 10px);width:min(260px,78vw);padding:8px;z-index:80;border:1px solid #D9CBB7;border-radius:15px;background:#FFFCF7;box-shadow:0 14px 35px #1A1A1A20;display:grid;gap:3px}
-.account-popover button{display:block;text-align:left;width:100%;padding:13px 12px;border:0;border-radius:9px;background:transparent;color:#0B4D3B;font:600 13px Montserrat,system-ui,sans-serif;cursor:pointer}
+.account-popover button{display:block;text-align:left;width:100%;padding:13px 12px;border:0;border-radius:9px;background:transparent;color:#0B4D3B;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
 .account-popover button:hover,.account-popover button:focus-visible{background:#F5E8D5}
 .settings-panel{background:#FFFCF7;border:1px solid #D9CBB7;border-radius:20px;padding:clamp(18px,4vw,28px);display:grid;gap:14px}
 .settings-panel h1{margin:0;color:#0B4D3B;font-size:clamp(25px,6vw,35px)}

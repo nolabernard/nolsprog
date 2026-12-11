@@ -1052,3 +1052,10 @@ html:not(.theme-dark) .shell:not(.immersive-shell) .topbar .account-menu-trigger
 .shell .v2-step{min-width:44px!important;min-height:44px!important}
 .shell:not(.immersive-shell) .tabbar button .tab-label{font-size:12px!important}
 .shell.is-v2-session .v2-guide{top:max(10px,calc(env(safe-area-inset-top) + 8px))!important;bottom:auto!important}
+
+/* Relecture 2 : barre d'enregistrement au-dessus de la barre en verre, notifications au-dessus des onglets, comparaison lisible. */
+.shell.is-editing:not(.immersive-shell) .v2-savebar{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 92px)!important}
+.shell:not(.immersive-shell) .toast{top:auto!important;bottom:calc(96px + env(safe-area-inset-bottom))!important}
+.shell.is-v2-session .toast{bottom:calc(14px + env(safe-area-inset-bottom))!important}
+.v2-compare b{white-space:nowrap}
+.v2-compare span{font-variant-numeric:tabular-nums}

@@ -34,7 +34,7 @@
     if(count===n||count>(Array.isArray(p.days)?p.days.length:0))continue;
     if(level==='beginner'&&count>=5)continue;
     if(Number.isFinite(current)&&count-current>=3)continue;
-    propose({daysCount:String(count)},'Passer à '+count+' séances','Adapter le rythme à ton expérience et à tes séances actuelles. Les jours disponibles sont conservés : aucun nouveau jour n’est supposé libre.');
+    propose({daysCount:String(count)},'Ajuster à '+count+' séances','Adapter le rythme à ton expérience et à tes séances actuelles. Les jours disponibles sont conservés : aucun nouveau jour n’est supposé libre.');
    }
   }
 

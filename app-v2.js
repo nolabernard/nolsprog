@@ -252,7 +252,7 @@ function create(ctx){
   const nx=items.slice(S.index+1).find(x=>x.sets.some(z=>!z.completed));return nx?{label:'Exercice suivant',value:C.nameOf(nx.exercise_key,S.userExercises)}:{label:'Fin',value:'Dernière série faite'}}
  const nextText=n=>n?(n.edit?n.label.toLowerCase()+' · '+n.value:n.value):'';
  // Série à noter (ressenti) : la dernière validée, tant que la séance continue.
- function rateInfo(w){const r=S.rest?.rate||S.rate;if(!r||!w)return null;const e=w.exercises.find(x=>x.id===r.ex),s=e?.sets.find(x=>x.set_number===r.set);if(!s?.completed)return null;return {ex:e.id,set:s.set_number,rir:s.rir,name:C.nameOf(e.exercise_key,S.userExercises)}}
+ function rateInfo(w){const r=S.rest?.rate||S.rate;if(!r||!w||w.exercises[S.index]?.id!==r.ex)return null;const e=w.exercises.find(x=>x.id===r.ex),s=e?.sets.find(x=>x.set_number===r.set);if(!s?.completed)return null;return {ex:e.id,set:s.set_number,rir:s.rir,name:C.nameOf(e.exercise_key,S.userExercises)}}
  function holdLeft(){if(!S.hold)return null;if(S.hold.frozen!=null)return S.hold.frozen;const left=Math.ceil((S.hold.end-now())/1000);return left>0?left:0}
  // Tenue terminée (fin du compte à rebours ou arrêt) : la série est validée et le repos démarre.
  function finishHold(h,reps){
@@ -403,7 +403,7 @@ function create(ctx){
   const stalled=H.stalled(S.setLogs,W(),now()).map(x=>{const plan=plans.find(e=>e.exercise_key===x.key);return {...x,advice:plan?H.advice(plan,S.setLogs,normalWorkouts(),x.key)?.text:null}});
   const inCycle=S.cycle?W().filter(w=>w.cycle_id===S.cycle.id&&w.status==='completed').length:0,planned=S.cycle?Rv.planned(S.cycle):0;
   return {key,summary:{record:H.latestRecord(S.setLogs,W(),{truncated:S.truncated}),volume:H.weeklyVolume(S.setLogs,W(),now(),6),grid:progressGrid(),stalled,
-   cycleLine:planned?plural(inCycle,'séance','séances')+' sur '+planned+' dans ce cycle':'',muscles,muscle,others:mine.filter(k=>k!==key).map(k=>({key:k,best:best(k)}))}};
+   cycleLine:planned?'Cycle : '+plural(inCycle,'séance','séances')+' sur '+planned:'',muscles,muscle,others:mine.filter(k=>k!==key).map(k=>({key:k,best:best(k)}))}};
  }
  function statsBody(){
   const prog=C.progress(S.setLogs,W()),{key,summary}=S.tab==='summary'?progressSummary(prog):{key:null,summary:null};
@@ -411,7 +411,7 @@ function create(ctx){
   const plan=(S.cycle?.sessions||[]).flatMap(x=>x.exercises).find(e=>e.exercise_key===key);
   return UI.progress({regularity:regularity(),progress:prog,selected:key,metric:S.metric,userExercises:S.userExercises,cardio:C.cardioProgress(S.cardioLogs,now()),summary,
    cardioList:S.tab==='sessions'?[...S.cardioLogs].sort((a,b)=>String(b.done_on).localeCompare(String(a.done_on))):[],tab:S.tab,history:key?H.exercise(key,S.setLogs,W()):null,advice:key&&plan?H.advice(plan,S.setLogs,normalWorkouts(),key):null,
-   sessions:S.tab==='sessions'?H.sessions(W(),S.setLogs,{titles,cardioLogs:S.cardioLogs}):[],body:S.tab==='body'?(ctx.body?.()?.html({reminders:remState()})||''):'',open:S.open,records:S.open?H.newRecords(S.open,S.setLogs,W(),{truncated:S.truncated}):[],truncated:S.truncated});
+   sessions:S.tab==='sessions'?H.sessions(W(),S.setLogs,{titles,cardioLogs:S.cardioLogs}):[],body:S.tab==='body'?(ctx.body?.()?.html({reminders:remState()})||'<p class="v2-card v2-empty">Le suivi photo et poids est réservé aux comptes : connecte-toi pour le garder en sécurité.</p>'):'',open:S.open,records:S.open?H.newRecords(S.open,S.setLogs,W(),{truncated:S.truncated}):[],truncated:S.truncated});
  }
  function searchResults(){
   const q=S.query.trim();
@@ -474,7 +474,7 @@ function create(ctx){
    case 'v2-abandon':{
     if(!w)return;
     if(w.exercises.some(e=>e.sets.some(s=>s.completed))&&!await confirm('Les séries déjà validées ne compteront pas : la séance entière est abandonnée.',{title:'Abandonner la séance ?',ok:'Abandonner',cancel:'Continuer la séance'}))return;
-    if(!w.exercises.some(e=>e.sets.some(s=>s.completed))&&!await confirm('Elle ne comptera pas et restera ta prochaine séance.',{title:'Abandonner la séance ?',ok:'Abandonner',cancel:'Continuer la séance'}))return;
+    if(!w.exercises.some(e=>e.sets.some(s=>s.completed))&&!await confirm('Elle ne comptera pas : la séance restera à faire.',{title:'Abandonner la séance ?',ok:'Abandonner',cancel:'Continuer la séance'}))return;
     S.store.abandon();S.view='home';S.rest=null;S.sheet=null;S.index=0;saveUi();scheduleFlush();notice('Séance abandonnée : elle n’est pas comptée.');break;
    }
    case 'v2-wrong-session':{
@@ -535,7 +535,7 @@ function create(ctx){
     if(old==null&&f==='weight'&&!(prevSet?.weight!=null)&&!(last()[e.exercise_key]?.weight!=null)&&dl<0)break;
     let v=Math.round((old==null&&base>0?base:base+dl)*100)/100;
     v=f==='weight'?Math.max(0,Math.min(500,v)):Math.max(1,Math.min(100,Math.round(v)));
-    S.store.logSet(e.id,s.set_number,{[f]:v});
+    S.store.logSet(e.id,s.set_number,{[f]:f==='weight'&&v===0?null:v});
     for(const x of e.sets)if(x.set_number>s.set_number&&!x.completed&&(x[f]==null||x[f]===old))S.store.logSet(e.id,x.set_number,{[f]:v});
     touch();scheduleFlush();break;
    }

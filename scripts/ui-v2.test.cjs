@@ -108,7 +108,7 @@ assert.match(p2,/à la place de Presse à cuisses/);assert.match(p2,/Prochaine f
  summary:{record:{key:'hack-squat',kind:'weight',weight:85,reps:8,delta:5,date:'2026-12-01T11:00:00Z'},volume:[{week:wk-14*864e5,volume:1000},{week:wk-7*864e5,volume:1200},{week:wk,volume:0}],grid:{weeks:[[{done:true},{},{},{},{},{},{}]],count:1,streak:2},
  stalled:[{key:'hack-squat',best:{weight:80,reps:8},sessions:3,advice:'Vise 9 répétitions.'}],muscles:['Jambes'],muscle:'Jambes',others:[]}});
  assert.match(r,/Dernier record · mar\. 1 déc\./);assert.match(r,/85 kg <small>× 8/);assert.match(r,/\+5 kg par rapport à ton ancien record/);
- assert.match(r,/Volume par semaine/);assert.match(r,/Semaine passée : \+20 %/);assert.match(r,/2 semaines d’affilée/);
+ assert.match(r,/Volume par semaine/);assert.match(r,/Semaine dernière : \+20 %/);assert.match(r,/2 semaines d’affilée/);
  assert.match(r,/À relancer[^]*Hack squat[^]*Vise 9 répétitions[^]*data-action="v2-progress-ex" data-key="hack-squat"/);
  assert.match(r,/data-action="v2-muscle" data-muscle="Jambes" aria-pressed="true"/);
  assert(r.indexOf('Dernier record')<r.indexOf('Volume par semaine')&&r.indexOf('Volume par semaine')<r.indexOf('Régularité')&&r.indexOf('Régularité')<r.indexOf('À relancer')&&r.indexOf('À relancer')<r.indexOf('Par muscle'),'ordre de la proposition D');}

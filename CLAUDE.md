@@ -107,7 +107,7 @@ maquettes sur le canevas « STEROID — refonte UX »). Plans : `docs/superpower
   Ancien code V1 (écrans, séance guidée, éditeur, archives, import, partage) supprimé le 22/11/2026.
 - Lot 4 Planning et cardio : fait (`answers.planMode` 'days'|'free', `SteroidCycle.rhythm`, `cycle_cardio`/`cardio_logs`,
   cardio envoyé après les séances ; jours : 0 = lundi).
-- Lot 5 Historique et progrès : fait (Progrès : onglets Exercices / Séances ; conseil en séance ; nouveaux records en fin de séance ;
+- Lot 5 Historique et progrès : fait (Progrès : onglets Résumé / Séances / Corps ; conseil en séance ; nouveaux records en fin de séance ;
   record récent sur l'accueil). Lecture enrichie : `set_number`, `rpe`, `substituted_from_key`, titre de séance. Aucune migration.
 - Lot 6 Coach et bilan : fait (carte « Ton cycle est terminé » sur l'accueil, bilan aussi accessible depuis Programme ;
   cycle suivant proposé sur l'appareil, activé seulement après validation ; ancien cycle archivé avant l'envoi du nouveau).

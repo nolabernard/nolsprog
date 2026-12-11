@@ -34,7 +34,7 @@
   if(!Number.isInteger(n)||n<2||n>6)errors.push(issue('INVALID_FREQUENCY','daysCount','Choisis entre 2 et 6 séances par semaine.'));
   const days=Array.isArray(input.days)?uniqueDays(input.days):[];
   if(!Array.isArray(input.days)||days.some(d=>d<0||d>6||!Number.isInteger(d)))errors.push(issue('INVALID_DAYS','days','Les jours doivent être des entiers de 0 (lundi) à 6 (dimanche).'));
-  else if(Number.isInteger(n)&&days.length<n)errors.push(issue('INSUFFICIENT_DAYS','days','Le nombre de jours disponibles est inférieur aux séances demandées.'));
+  else if(Number.isInteger(n)&&days.length<n)errors.push(issue('INSUFFICIENT_DAYS','days','Sélectionne au moins '+n+' jours pour tes '+n+' séances.'));
   const requested=input.method===undefined||input.method===null?'auto':input.method;
   if(requested!=='auto'&&!METHODS.includes(requested))errors.push(issue('INVALID_METHOD','method','Méthode inconnue.'));
   const method=requested==='auto'&&n>=2&&n<=6?AUTO[n]:requested;
