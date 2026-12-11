@@ -98,7 +98,7 @@ function advice(plan,setLogs,workouts,key){
  const rated=sets.filter(s=>s.rir!=null),easy=rated.length===sets.length&&sets.every(s=>s.rir>=3),failed=rated.some(s=>s.rir===0);
  if(top&&failed&&w>0)return {status:'hold',text:'Une série était à l’échec : garde '+fr(w)+' kg jusqu’à ce que ce soit plus facile.'};
  if(!top&&easy&&w>0&&sets.every(s=>s.reps>=(Number(plan?.reps_min)||0))){const next=Number((w+increment(w)).toFixed(2));return {status:'increase',weight:next,text:'Toutes tes séries étaient faciles à '+fr(w)+' kg : tente '+fr(next)+' kg.'}}
- if(!top)return {status:'reps',text:'Garde '+fr(w)+' kg et vise '+max+' répétitions sur chaque série.'};
+ if(!top)return {status:'reps',text:'Dernière fois : '+fr(w)+' kg. Objectif : '+max+' répétitions sur chaque série.'};
  if(last.rpe===10)return {status:'hold',text:'Haut de fourchette mais à l’échec : garde '+fr(w)+' kg jusqu’à ce que ce soit plus facile.'};
  const next=Number((w+increment(w)).toFixed(2));
  return {status:'increase',weight:next,text:max+' répétitions partout à '+fr(w)+' kg : tente '+fr(next)+' kg si la technique reste propre.'};
