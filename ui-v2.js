@@ -192,7 +192,7 @@ function session({tip=null,workout,index=0,hold=null,elapsed=0,paused=false,paus
   +'<div class="v2-ex-id"><h1 class="v2-ex-title'+(String(name).length>26?' is-long':'')+'" title="'+esc(name)+'">'+esc(name)+'</h1><p>Exercice '+(i+1)+' sur '+list.length+' · '+esc(target)+'</p><button type="button" class="v2-inline-link" data-action="v2-howto">Comment faire</button></div></div>';
  if(light&&i===0)html+='<p class="v2-note">'+icon('coach','v2-ic v2-ic--sm')+'<span><b>Semaine allégée :</b> moins de séries, mêmes charges.</span></p>';
  if(intro&&!light&&i===0)html+='<p class="v2-note">'+icon('coach','v2-ic v2-ic--sm')+'<span><b>Semaine de prise en main :</b> garde 3 répétitions en réserve, on cale les charges.</span></p>';
- if(warmup&&warmup.ex===e.id)html+='<p class="v2-note">'+icon('coach','v2-ic v2-ic--sm')+'<span><b>Échauffement :</b> '+(warmup.sets?warmup.sets.map(x=>kg(x.weight)+' kg × '+x.reps).join(', '):'2 séries légères (8 puis 4 répétitions)')+'. Non comptées.</span></p>';
+ if(warmup&&warmup.ex===e.id)html+=warmBlock(warmup);
  // Carte de la série
  const restFull=Boolean(rest&&!rest.min);
  const doneText=s=>cardio?(e.sets.length>1?'Bloc '+s.set_number:'Cardio')+' validé : '+(s.reps??'—')+' min'+(s.distance_km!=null?', '+km(s.distance_km):''):tm?'Tenue '+s.set_number+' validée : '+(s.reps??'—')+' secondes'+(sides>1?' par côté':''):bw?'Série '+s.set_number+' validée : '+(s.reps??'—')+' répétitions':'Série '+s.set_number+' validée : '+(s.weight==null?'—':kg(s.weight)+' kg')+' × '+(s.reps??'—');
@@ -255,6 +255,17 @@ function session({tip=null,workout,index=0,hold=null,elapsed=0,paused=false,paus
   +(rest.next?'<div class="v2-rest-next"><div><span>Ensuite · '+esc(rest.next.label)+'</span><b>'+esc(rest.next.value)+'</b></div>'+(rest.next.edit?'<button type="button" data-action="v2-rest-min">Modifier</button>':'')+'</div>':'')+'</div>';
  if(guide===1||guide===2||(guide===3&&rate))html+=guideCard(guide);
  return html+'</section>';
+}
+// Échauffement : 2 séries modifiables (kg × rép.), proposées d'après la charge de travail, non comptées.
+function warmBlock(wu){
+ const ex=esc(wu.ex),cell=(i,f,v,lab,mode,max,ph)=>'<input class="v2-cell" data-v2-warm="'+f+'" data-ex="'+ex+'" data-i="'+i+'" type="text" inputmode="'+mode+'" autocomplete="off" maxlength="'+max+'" aria-label="'+lab+'" placeholder="'+ph+'" value="'+(v==null?'':esc(String(v).replace('.',',')))+'">';
+ const sets=wu.sets||[{weight:null,reps:8},{weight:null,reps:4}];
+ return '<div class="v2-warm" role="group" aria-label="Échauffement, non compté"><p class="v2-warm-head">'+icon('coach','v2-ic v2-ic--sm')+'<span><b>Échauffement</b> · non compté<small>'+(wu.ref!=null?'Proposé d’après ta charge de travail ('+kg(wu.ref)+' kg).':'Indique ta charge de travail pour avoir une proposition.')+'</small></span></p>'
+  +sets.map((x,i)=>'<div class="v2-warm-row'+(x.done?' is-done':'')+'"><span class="v2-warm-n">'+(i+1)+'</span>'
+   +'<label class="v2-warm-f">'+cell(i,'weight',x.weight,'Charge échauffement '+(i+1),'decimal',5,'—')+'<small>kg</small></label><span class="v2-warm-x">×</span>'
+   +'<label class="v2-warm-f">'+cell(i,'reps',x.reps,'Répétitions échauffement '+(i+1),'numeric',3,'—')+'<small>rép.</small></label>'
+   +'<button type="button" class="v2-warm-ok" data-action="v2-warm-done" data-ex="'+ex+'" data-i="'+i+'" aria-pressed="'+(x.done?'true':'false')+'" aria-label="Échauffement '+(i+1)+(x.done?' fait (toucher pour annuler)':' : marquer comme fait')+'">'+icon('check','v2-ic v2-ic--sm')+'</button></div>').join('')
+  +'</div>';
 }
 // Chrono d'une tenue ou d'un cardio : 3-2-1 (« Prêt ? »), puis le temps restant ; « Change de côté » entre deux côtés.
 function holdText(h){return h.phase==='lead'||h.phase==='switch'?String(h.remaining):clock(h.remaining)}

@@ -24,7 +24,7 @@ function create(ctx){
  // Guide de la première série : 0 = rien, 1 à 3 = étape. Montré une seule fois, et seulement à qui n'a encore rien validé (en démo : à chaque démo, malgré l'historique fictif).
  const guideStep=()=>{if(S.guide===undefined){let done=false;try{done=read(K.guide,false)===true}catch{}S.guide=done||(!ctx.guideAlways&&(S.setLogs.some(r=>r.completed)||W().length))?0:1}return S.guide};
  const endGuide=()=>{S.guide=0;write(K.guide,true)};
- const saveUi=()=>{ui={lastAction:ui.lastAction,rest:S.rest,hold:S.hold||null,view:S.view,index:S.index};write(K.ui,ui)};
+ const saveUi=()=>{ui={lastAction:ui.lastAction,rest:S.rest,hold:S.hold||null,warm:S.warm||null,view:S.view,index:S.index};write(K.ui,ui)};
  const touch=()=>{ui.lastAction=now();saveUi()};
  const Rem=G().SteroidReminders?.create({storage,api,userId,uuid});let remBusy=false;
  const remState=()=>{if(!Rem)return null;const r=Rem.state();return {...r,busy:remBusy,message:r.blocker?G().SteroidReminders.MESSAGES[r.blocker]:''}};
@@ -149,7 +149,7 @@ function create(ctx){
   const local=read(K.history,null);
   if(local){S.workouts=local.workouts||[];S.setLogs=local.setLogs||[];S.truncated=Boolean(local.truncated)||S.setLogs.length>=5000||S.workouts.length>=500;S.userExercises=local.userExercises||[];S.cardioLogs=local.cardioLogs||[]}
   S.cycle=read(K.cycle,null);S.proposal=read(K.proposal,null);
-  S.view=S.store.current()?(ui.view==='home'?'home':'session'):'home';S.index=S.store.current()?ui.index||0:0;S.rest=ui.rest||null;
+  S.view=S.store.current()?(ui.view==='home'?'home':'session'):'home';S.index=S.store.current()?ui.index||0:0;S.rest=ui.rest||null;S.warm=ui.warm&&ui.warm.wid===S.store.current()?.id?ui.warm:null;
   // Une tenue en cours survit au rechargement, si sa série est encore à faire.
   {const h=holdNorm(ui.hold),cur=S.store.current();S.hold=h&&cur&&cur.exercises.some(e=>e.id===h.ex&&e.status!=='skipped'&&e.sets.some(x=>x.set_number===h.set&&!x.completed))?h:null}
   // Questionnaire terminé avant que ce contrôleur ne démarre : le programme suit les nouvelles réponses.
@@ -363,6 +363,25 @@ function create(ctx){
   for(const r of S.setLogs)if(r.completed&&ids.has(r.workout_id)&&Number(r.reps)>0&&kindOf(r.exercise_key)==='cardio')out.push({done_on:C.localDate(Date.parse(r.created_at)||now()),minutes:Number(r.reps)});
   return out;
  }
+ // Séries d'échauffement (non comptées, jamais envoyées) : proposées d'après la charge de travail (50 % × 8, 75 % × 4),
+ // modifiables ; une valeur saisie remplace la proposition, qui suit sinon la charge de travail. Gardées pour la séance en cours.
+ function warmOwn(w,ex){return S.warm&&S.warm.wid===w.id&&S.warm.ex===ex?S.warm:null}
+ function warmView(w,e,ref){
+  const prop=C.warmup(ref)||[{weight:null,reps:8},{weight:null,reps:4}],own=warmOwn(w,e.id);
+  return {ex:e.id,ref:C.warmup(ref)?Number(ref):null,sets:prop.map((x,i)=>{const o=own?.sets?.[i]||{};return {weight:o.weight!==undefined?o.weight:x.weight,reps:o.reps!==undefined?o.reps:x.reps,done:Boolean(o.done)}})};
+ }
+ function warmSet(ex,i,patch){
+  const w=current();if(!w||!w.exercises.some(e=>e.id===ex)||!(i>=0&&i<2))return false;
+  const own=warmOwn(w,ex)||{wid:w.id,ex,sets:[{},{}]},sets=own.sets.map((x,k)=>k===i?{...x,...patch}:x);
+  S.warm={wid:w.id,ex,sets};saveUi();return true;
+ }
+ function warmInput({ex,i,field,value}){
+  if(!['weight','reps'].includes(field))return;
+  const raw=String(value??'').trim().replace(',','.');let v=raw===''?null:Number(raw);
+  const ok=v==null||(field==='weight'?Number.isFinite(v)&&v>=0&&v<=500:Number.isInteger(v)&&v>=1&&v<=100);
+  if(!ok){if(!/[.,]$/.test(String(value)))notice(field==='weight'?'Charge : un nombre entre 0 et 500 kg (ex. 62,5).':'Répétitions : un nombre entier entre 1 et 100.',true);return}
+  warmSet(ex,Number(i),{[field]:v});
+ }
  function todayHTML(){
   if(!S.cycle)return UI.home({next:null,cycle:null,building:S.building,retry:loadFailed});
   const cardioSheet=cardioSheetHTML();
@@ -381,7 +400,7 @@ function create(ctx){
    const advice=intro?Object.fromEntries(Object.entries(S.advice.map).map(([k,v])=>[k,v?.status==='increase'?{status:'hold',text:'Semaine de prise en main : garde cette charge et 3 répétitions en réserve. On augmentera la semaine prochaine.'}:v])):S.advice.map;
    // Échauffement : premier exercice de base de la séance, tant qu'aucune série n'est validée.
    const firstBase=items.find(x=>x.plan?.role==='base');let warm=null;
-   if(firstBase&&items[S.index]?.id===firstBase.id&&!firstBase.sets.some(x=>x.completed)){const ref=firstBase.sets.find(x=>x.weight!=null)?.weight??last()[firstBase.exercise_key]?.weight;warm={ex:firstBase.id,sets:C.warmup(ref)}}
+   if(firstBase&&items[S.index]?.id===firstBase.id&&!firstBase.sets.some(x=>x.completed)){const ref=firstBase.sets.find(x=>x.weight!=null)?.weight??last()[firstBase.exercise_key]?.weight;warm=warmView(w,firstBase,ref)}
    let html=UI.session({tip:S.tip&&w.exercises.some(e=>e.id===S.tip.ex&&e.sets.some(x=>x.set_number===S.tip.set&&!x.completed))?S.tip:null,light,warmup:warm,rate:rateInfo(w),guide:guideStep(),advice,intro,workout:w,index:S.index,hold:(()=>{const st=holdState();return st?{ex:S.hold.ex,set:S.hold.set,...st,remaining:st.phase==='done'?0:st.remaining}:null})(),elapsed:S.store.elapsedSeconds(),paused:S.store.isPaused(),pausedFor:w.paused_at?Math.round((now()-w.paused_at)/1000):0,rest:left?(()=>{const n=restNext(w);return {remaining:left,total:S.rest?.total||left,next:n,nextText:nextText(n),min:Boolean(S.rest?.min)}})():null,last:last(),userExercises:S.userExercises,pending:pending()});
    const idle=idleMinutes();
    if(idle)html+=UI.idlePrompt(idle);
@@ -593,6 +612,7 @@ function create(ctx){
      else if(rir===0&&s.reps<(e.plan.reps_min||0))S.tip={ex:e.id,set:next.set_number,kind:'down',weight:Math.max(0,Number((s.weight-H.increment(s.weight)).toFixed(2)))};
     }
     S.rate=null;if(S.rest)S.rest.rate=null;if(S.guide===3)endGuide();saveUi();break}
+   case 'v2-warm-done':{const w=current(),e=w?.exercises.find(x=>x.id===d.ex),i=Number(d.i);if(!e)break;const own=warmOwn(w,e.id);warmSet(e.id,i,{done:!own?.sets?.[i]?.done});touch();break}
    case 'v2-pause':holdFreeze();if(S.rest){const l=restLeft();S.rest=l?{frozen:l}:null}S.store.pause();saveUi();touch();scheduleFlush();break;
    case 'v2-resume':holdThaw();if(S.rest?.frozen!=null)S.rest={end:now()+S.rest.frozen*1000};S.store.resume();touch();scheduleFlush();break;
    case 'v2-idle-yes':S.store.pause(ui.lastAction);S.store.resume();touch();scheduleFlush();break;
@@ -784,7 +804,7 @@ function create(ctx){
  }
  // Déconnexion : le téléphone cesse de recevoir les rappels de ce compte (au mieux, sans bloquer).
  async function remindersOff(){try{if(Rem?.state().enabled)await Rem.disable()}catch{}}
- return {pickerResultsHTML:()=>UI.pickerResults({query:S.query,results:S.picking?searchResults():[]}),hasDraft:()=>Boolean(S.edit),saveDraft:()=>{saveDraft();render()},cancelDraft:()=>{cancelDraft();render()},remindersOff,proposeNext,saveCardio,addCardioPlan,init,rebuild,whenFresh:()=>fresh,ready:()=>Boolean(S.cycle),todayHTML,statsHTML,programmeHTML,handle,input,change,tick,createExercise,flushNow,pending,
+ return {pickerResultsHTML:()=>UI.pickerResults({query:S.query,results:S.picking?searchResults():[]}),hasDraft:()=>Boolean(S.edit),saveDraft:()=>{saveDraft();render()},cancelDraft:()=>{cancelDraft();render()},remindersOff,proposeNext,saveCardio,addCardioPlan,init,rebuild,whenFresh:()=>fresh,ready:()=>Boolean(S.cycle),todayHTML,statsHTML,programmeHTML,handle,input,warmInput,change,tick,createExercise,flushNow,pending,
   inSession:()=>Boolean(current())&&S.view==='session',busy:()=>Boolean(current())||pending()>0,refused:()=>(api&&userId?refusedList.length:0),state:()=>S};
 }
 return {create};

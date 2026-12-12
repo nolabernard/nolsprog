@@ -222,9 +222,11 @@ assert.doesNotMatch(UI.cardioSheet({}),/v2-cardio-delete/);
   // Repos plein écran : le ressenti y est, pas dans la carte.
   const rf=UI.session({workout,rate:{ex:'x1',set:1},rest:{remaining:60,total:90}});assert.match(rf,/v2-rate-full/);assert(!/v2-rate2/.test(rf)); }
 // Semaine allégée et échauffement.
-{ const l=UI.session({workout,light:true,warmup:{ex:workout.exercises[0].id,sets:[{weight:50,reps:8},{weight:75,reps:4}]}});
-  assert.match(l,/Semaine allégée/);assert.match(l,/Échauffement[^]*50 kg × 8[^]*75 kg × 4/);
-  assert.match(UI.session({workout,warmup:{ex:workout.exercises[0].id,sets:null}}),/2 séries légères/);
+{ const l=UI.session({workout,light:true,warmup:{ex:workout.exercises[0].id,ref:100,sets:[{weight:50,reps:8},{weight:75,reps:4,done:true}]}});
+  assert.match(l,/Semaine allégée/);assert.match(l,/Échauffement/);assert.match(l,/d’après ta charge de travail \(100 kg\)/);
+  assert.match(l,/data-v2-warm="weight"[^>]*data-i="0"[^>]*value="50"/);assert.match(l,/data-v2-warm="reps"[^>]*data-i="1"[^>]*value="4"/);
+  assert.match(l,/v2-warm-row is-done/);assert.match(l,/data-action="v2-warm-done"/);
+  assert.match(UI.session({workout,warmup:{ex:workout.exercises[0].id,ref:null,sets:null}}),/Indique ta charge de travail/);
   assert.doesNotMatch(UI.session({workout}),/Échauffement|Semaine allégée/);
   assert.match(UI.home({next:{session:haut,planned:haut,reason:'sequence'},cycle:{sessions:[haut]},deload:true}),/semaine allégée/); }
 // Programme : barre « Annuler / Enregistrer » ; menus du bas : poignée qui ferme.
