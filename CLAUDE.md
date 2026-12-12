@@ -81,8 +81,16 @@ https://nolabernard.github.io/nolsprog/ — comptes et synchronisation via Supab
 - Suite des séances par tours (`SteroidPlanner.round`) : prochaine = première séance du tour pas encore faite ni passée ;
   une séance déplacée n'est jamais sautée. Une séance par jour.
 - Calories = estimations indicatives, jamais présentées comme exactes.
-- Gainage (exercice du catalogue en unité `'s'`) : pas de charge, un seul bouton « Démarrer », compte à rebours depuis `reps_min`,
-  série validée à la fin ou sur « Arrêter » ; historique en secondes ; jamais de conseil de répétitions ou de lest.
+- Façon de mesurer (`SteroidCatalogue.measureOf(key, userExercises)`) : `cardio` (unité `'min'`, ou exercice perso rangé en
+  « Cardio » / nommé comme du cardio), `hold` (unité `'s'`), `reps` (unité `'rep'`, poids du corps : pas de champ kg), `load` (kg × rép.).
+- Tenue (`hold`) : pas de charge, un seul bouton « Démarrer », 3-2-1 puis compte à rebours depuis `reps_min` ; `sides: 2`
+  (gainage latéral) = côté gauche, 5 s pour changer, côté droit ; série validée à la fin ou sur « Arrêter » (pendant le 3-2-1 :
+  annulé) ; historique en secondes ; jamais de conseil de répétitions ou de lest.
+- Cardio dans la séance (`cardio`) : un bloc = une série ; durée prévue en minutes dans `reps_min` (ancien réglage « 1 rép. +
+  long repos » : le repos donne la durée) ; chrono 3-2-1 puis compte à rebours, « Terminer » ou la fin valide la durée faite
+  (`reps` = minutes) ; « Valider sans chrono » possible ; distance facultative dans `workout_set_logs.distance_km` ; pas de repos,
+  ressenti proposé ; jamais de kg, de record ni de conseil ; les minutes comptent dans « Cardio cette semaine ».
+  Le générateur ne met jamais de cardio dans une séance (mouvement `cardio`).
 - Modification refusée par le serveur : jamais écartée en silence. Gardée (`nolsprog-v2-refused:`), signalée dans l'en-tête,
   « Réessayer l'envoi » ou « Ignorer » (après confirmation).
 - Pas de diagnostic médical ; le moteur de programme reste déterministe.

@@ -20,7 +20,7 @@ function createWorkoutStore({storage,api,userId,now=()=>Date.now(),uuid=defaultU
  function enqueue(table,row){queue[table+':'+row.id]={table,row};}
  function workoutRow(w){return {id:w.id,user_id:userId,cycle_id:w.cycle_id,cycle_session_id:w.cycle_session_id,status:w.status,started_at:iso(w.started_at),ended_at:iso(w.ended_at),paused_at:iso(w.paused_at),paused_seconds:w.paused_seconds,duration_seconds:w.duration_seconds,revision:w.revision,skip_reason:w.skip_reason??null}}
  function exerciseRow(e){return {id:e.id,user_id:userId,workout_id:workout.id,position:e.position,exercise_key:e.exercise_key,cycle_exercise_id:e.cycle_exercise_id,substituted_from_key:e.substituted_from_key,status:e.status,rpe:e.rpe}}
- function setRow(e,s){return {id:s.id,user_id:userId,workout_exercise_id:e.id,exercise_key:e.exercise_key,set_number:s.set_number,weight:s.weight,reps:s.reps,rir:s.rir,completed:s.completed}}
+ function setRow(e,s){return {id:s.id,user_id:userId,workout_exercise_id:e.id,exercise_key:e.exercise_key,set_number:s.set_number,weight:s.weight,reps:s.reps,distance_km:s.distance_km??null,rir:s.rir,completed:s.completed}}
  function touchWorkout(){workout.revision=(workout.revision||0)+1;enqueue('workouts',workoutRow(workout))}
  function find(id){const e=workout?.exercises.find(x=>x.id===id);if(!e)throw Error('Exercice introuvable dans la séance.');return e}
  function freshSets(count,last){return Array.from({length:count},(_,i)=>({id:uuid(),set_number:i+1,weight:last?.weight??null,reps:last?.reps??null,rir:null,completed:false}))}
@@ -38,10 +38,10 @@ function createWorkoutStore({storage,api,userId,now=()=>Date.now(),uuid=defaultU
    touchWorkout();for(const e of workout.exercises)enqueue('workout_exercises',exerciseRow(e));
    save();return workout;
   },
-  logSet(exerciseId,setNumber,{weight,reps,rir,completed}){
+  logSet(exerciseId,setNumber,{weight,reps,rir,completed,distance_km}){
    const e=find(exerciseId),s=e.sets.find(x=>x.set_number===setNumber);if(!s)throw Error('Série introuvable.');
    const num=v=>v===''||v==null?null:Number(v);
-   if(weight!==undefined)s.weight=num(weight);if(reps!==undefined)s.reps=num(reps);if(rir!==undefined)s.rir=num(rir);if(completed!==undefined){s.completed=Boolean(completed);s.done_at=s.completed?now():null}
+   if(weight!==undefined)s.weight=num(weight);if(distance_km!==undefined)s.distance_km=num(distance_km);if(reps!==undefined)s.reps=num(reps);if(rir!==undefined)s.rir=num(rir);if(completed!==undefined){s.completed=Boolean(completed);s.done_at=s.completed?now():null}
    if(s.weight!=null&&(!Number.isFinite(s.weight)||s.weight<0))throw Error('Charge invalide.');
    enqueue('workout_set_logs',setRow(e,s));save();return s;
   },

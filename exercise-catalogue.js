@@ -15,7 +15,7 @@ const STRESS={
  poignets:['developpe-couche-barre','pompes','pompes-inclinees','dips','curl-barre-ez']
 };
 const MACHINE=['developpe-incline-machine','developpe-convergent-pectoraux','pec-deck','tirage-vertical-prise-neutre','tirage-vertical-prise-large','tractions-assistees','rowing-machine-appui-poitrine','rowing-unilateral-appui-poitrine','hack-squat','presse-a-cuisses','leg-curl-assis','leg-curl-allonge','leg-extension','mollets-debout','mollets-assis','mollets-machine','developpe-epaules-machine','elevations-laterales-machine','reverse-pec-deck','curl-pupitre','crunch-machine'];
-const CORPS=['squat-au-poids-du-corps','squat-tempo','fentes-arriere','fentes-laterales','pont-fessier','pompes','pompes-inclinees','pompes-sur-avant-bras','pompes-avant-bras-inclinees','dips','tractions','gainage','gainage-lateral','crunch','releves-de-genoux-suspendu','rowing-sous-table','rowing-serviette-porte'];
+const CORPS=['releves-de-jambes','crunch-velo','dead-bug','gainage-creux','mountain-climbers','squat-au-poids-du-corps','squat-tempo','fentes-arriere','fentes-laterales','pont-fessier','pompes','pompes-inclinees','pompes-sur-avant-bras','pompes-avant-bras-inclinees','dips','tractions','gainage','gainage-lateral','crunch','releves-de-genoux-suspendu','rowing-sous-table','rowing-serviette-porte'];
 // Exercice de salle possible à domicile avec haltères et ce matériel.
 const HOME_WITH={'developpe-couche-halteres':'banc','developpe-incline-halteres':'banc','rowing-haltere-un-bras-banc':'banc'};
 function tag(e){
@@ -60,9 +60,9 @@ const CATALOGUE=Object.freeze([
  {key:"extension-triceps-au-dessus-de-la-tete-haltere",name:"Extension triceps au-dessus de la tête haltère",pattern:"triceps",muscle:"Bras",role:"finition",equipment:["gym"],aliases:[]},
  {key:"pushdown-triceps-barre",name:"Pushdown triceps barre",pattern:"triceps",muscle:"Bras",role:"finition",equipment:["gym"],aliases:["pushdown barre", "extension triceps barre poulie"]},
  {key:"crunch-machine",name:"Crunch machine",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["gym"],aliases:[]},
- {key:"gainage",name:"Gainage",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["any"],aliases:[],unit:"s"},
- {key:"crunch",name:"Crunch",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["any"],aliases:[]},
- {key:"gainage-lateral",name:"Gainage latéral",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["any"],aliases:[],unit:"s"},
+ {key:"gainage",name:"Gainage",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["any"],aliases:["planche"],unit:"s"},
+ {key:"crunch",name:"Crunch",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["any"],aliases:[],unit:"rep"},
+ {key:"gainage-lateral",name:"Gainage latéral",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["any"],aliases:["planche laterale"],unit:"s",sides:2},
  {key:"goblet-squat",name:"Goblet squat",pattern:"squat",muscle:"Jambes",role:"base",equipment:["dumbbells"],aliases:[]},
  {key:"fentes-arriere-halteres",name:"Fentes arrière haltères",pattern:"squat",muscle:"Jambes",role:"base",equipment:["dumbbells"],aliases:[]},
  {key:"souleve-de-terre-roumain-halteres",name:"Soulevé de terre roumain haltères",pattern:"hinge",muscle:"Jambes",role:"base",equipment:["dumbbells"],aliases:[]},
@@ -99,7 +99,7 @@ const CATALOGUE=Object.freeze([
  {key:"curl-poulie-haute",name:"Curl poulie haute",pattern:"biceps",muscle:"Bras",role:"finition",equipment:["gym"],aliases:["curl barre haute", "biceps barre haute"]},
  {key:"extension-triceps-unilaterale-poulie",name:"Extension triceps unilatérale poulie",pattern:"triceps",muscle:"Bras",role:"finition",equipment:["gym"],aliases:["extension triceps unilaterale"]},
  {key:"crunch-poulie",name:"Crunch poulie",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["gym"],aliases:[]},
- {key:"releves-de-genoux-suspendu",name:"Relevés de genoux suspendu",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["gym"],aliases:[]},
+ {key:"releves-de-genoux-suspendu",name:"Relevés de genoux suspendu",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["gym"],aliases:[],unit:"rep"},
  {key:"rowing-unilateral-appui-poitrine",name:"Rowing unilatéral appui poitrine",pattern:"pullH",muscle:"Dos",role:"base",equipment:["gym"],aliases:["rowing poitrine appuyer unilateral"]},
  // Ajouts du générateur v3 (décembre 2026) : à domicile avec une barre de traction ou des élastiques.
  {key:"tractions",name:"Tractions",pattern:"pullV",muscle:"Dos",role:"base",equipment:["gym","none"],aliases:["traction"],needs:"barre-traction"},
@@ -108,7 +108,21 @@ const CATALOGUE=Object.freeze([
  {key:"elevations-laterales-elastique",name:"Élévations latérales élastique",pattern:"side",muscle:"Épaules",role:"finition",equipment:["none"],aliases:[],needs:"elastiques"},
  {key:"curl-elastique",name:"Curl élastique",pattern:"biceps",muscle:"Bras",role:"finition",equipment:["none"],aliases:[],needs:"elastiques"},
  {key:"extension-triceps-elastique",name:"Extension triceps élastique",pattern:"triceps",muscle:"Bras",role:"finition",equipment:["none"],aliases:[],needs:"elastiques"},
- {key:"oiseau-elastique",name:"Oiseau élastique",pattern:"rear",muscle:"Épaules",role:"finition",equipment:["none"],aliases:[],needs:"elastiques"}
+ {key:"oiseau-elastique",name:"Oiseau élastique",pattern:"rear",muscle:"Épaules",role:"finition",equipment:["none"],aliases:[],needs:"elastiques"},
+ // Abdominaux au poids du corps (décembre 2026) : répétitions seules (unit "rep") ou tenue chronométrée (unit "s").
+ {key:"releves-de-jambes",name:"Relevés de jambes au sol",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["any"],aliases:["leg raise"],unit:"rep"},
+ {key:"crunch-velo",name:"Crunch vélo",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["any"],aliases:["bicycle crunch"],unit:"rep"},
+ {key:"dead-bug",name:"Dead bug",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["any"],aliases:["insecte mort"],unit:"rep"},
+ {key:"gainage-creux",name:"Gainage creux",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["any"],aliases:["hollow hold","hollow body"],unit:"s"},
+ {key:"mountain-climbers",name:"Mountain climbers",pattern:"core",muscle:"Abdominaux",role:"finition",equipment:["any"],aliases:["grimpeur"],unit:"s"},
+ // Cardio dans la séance (décembre 2026) : durée en minutes (unit "min"), distance facultative. Jamais choisi par le générateur.
+ {key:"tapis-de-course",name:"Tapis de course",pattern:"cardio",muscle:"Cardio",role:"finition",equipment:["gym"],aliases:["tapis","course tapis","marche inclinee"],unit:"min"},
+ {key:"velo-d-appartement",name:"Vélo",pattern:"cardio",muscle:"Cardio",role:"finition",equipment:["gym"],aliases:["velo d appartement","bike","spinning"],unit:"min"},
+ {key:"rameur",name:"Rameur",pattern:"cardio",muscle:"Cardio",role:"finition",equipment:["gym"],aliases:["rowing machine cardio"],unit:"min"},
+ {key:"elliptique",name:"Vélo elliptique",pattern:"cardio",muscle:"Cardio",role:"finition",equipment:["gym"],aliases:["elliptique"],unit:"min"},
+ {key:"stepper",name:"Stepper / escaliers",pattern:"cardio",muscle:"Cardio",role:"finition",equipment:["gym"],aliases:["escaliers","stairmaster"],unit:"min"},
+ {key:"corde-a-sauter",name:"Corde à sauter",pattern:"cardio",muscle:"Cardio",role:"finition",equipment:["any"],aliases:["corde"],unit:"min"},
+ {key:"course-a-pied",name:"Course ou marche dehors",pattern:"cardio",muscle:"Cardio",role:"finition",equipment:["any"],aliases:["course","footing","marche rapide","jogging"],unit:"min"}
 ].map(tag).map(e=>Object.freeze(e)));
 
 const MIN_SCORE=0.82;
@@ -164,5 +178,17 @@ function alternatives(key,{equipment='gym',gear=[],avoid=[],exclude=[],history={
   .sort((a,b)=>(history[b.key]||0)-(history[a.key]||0)||muscleScore(b)-muscleScore(a)||equipScore(b)-equipScore(a)||a.name.localeCompare(b.name))
   .slice(0,limit);
 }
-return {CATALOGUE,ZONES,GEAR,normalize,byKey,search,resolveName,alternatives,available};
+// Façon de mesurer un exercice : « cardio » (minutes, distance facultative), « hold » (tenue en secondes), « reps » (répétitions
+// sans charge) ou « load » (charge × répétitions). Exercice perso : cardio s'il est rangé en « Cardio » ou si son nom le dit.
+const CARDIO_NAME=/\b(cardio|tapis|velo|rameur|elliptique|course|footing|jogging|marche|corde a sauter|natation|stepper|escaliers?|hiit|zone 2)\b/;
+function measureOf(key,userExercises=[]){
+ const e=byKey(key);
+ if(e)return e.unit==='min'?'cardio':e.unit==='s'?'hold':e.unit==='rep'?'reps':'load';
+ const u=(userExercises||[]).find(x=>x&&x.key===key);
+ if(u&&(u.muscle==='Cardio'||u.pattern==='cardio'||CARDIO_NAME.test(normalize(u.name))))return 'cardio';
+ return 'load';
+}
+// Exercice tenu de chaque côté (gainage latéral) : 2, sinon 1.
+function sidesOf(key){return byKey(key)?.sides===2?2:1}
+return {CATALOGUE,ZONES,GEAR,normalize,byKey,search,resolveName,alternatives,available,measureOf,sidesOf};
 });
