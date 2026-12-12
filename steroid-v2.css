@@ -1004,3 +1004,16 @@ html:not(.theme-dark) .shell:not(.immersive-shell) .topbar .account-menu-trigger
 .v2-cardio-card .v2-btn--ghost{margin-top:2px}
 html.theme-dark .v2-hold.is-lead small,html.theme-dark .v2-hold-time{color:var(--text)}
 .v2-one .v2-steppers:has(>.v2-stepper:only-child){grid-template-columns:minmax(0,1fr)}
+/* Échauffement modifiable (12/12/2026) : 2 lignes kg × rép., non comptées. */
+.v2-warm{background:var(--surface-2,#F4EEE2);border-radius:16px;padding:10px 12px;margin:0 0 10px}
+.v2-warm-head{display:flex;gap:8px;align-items:flex-start;margin:0 0 6px;font-size:14px}
+.v2-warm-head small{display:block;font-size:12px;color:#6B6B63;font-weight:500}
+.v2-warm-row{display:grid;grid-template-columns:20px 1fr 14px 1fr 44px;gap:6px;align-items:center;margin-top:6px}
+.v2-warm-n{font-weight:700;color:#6B6B63;text-align:center}
+.v2-warm-f{display:flex;align-items:center;gap:4px;min-width:0}
+.v2-warm-f .v2-cell{min-height:44px;font-size:17px;width:100%;min-width:0}
+.v2-warm-f small{font-size:12px;color:#6B6B63}
+.v2-warm-x{text-align:center;color:#6B6B63}
+.v2-warm-ok{width:44px;height:44px;border-radius:50%;border:1.5px solid #CFC6B4;background:transparent;color:#6B6B63;display:grid;place-items:center}
+.v2-warm-row.is-done .v2-warm-ok{background:#0B4D3B;border-color:#0B4D3B;color:#fff}
+.v2-warm-row.is-done .v2-cell{opacity:.6}

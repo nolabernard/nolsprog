@@ -457,6 +457,7 @@ S.previousTab=S.tab;S.tab=b.dataset.tab;render();scrollToSectionTop()}});
 // Save typed set values locally as they change: closing the app must not lose a focused field.
 root.addEventListener('input',e=>{
  const el=e.target;
+ if(el?.dataset?.v2Warm){V2?.warmInput?.({ex:el.dataset.ex,i:el.dataset.i,field:el.dataset.v2Warm,value:el.value});return}
  if(el?.dataset?.v2Field){el.dataset.len=String(el.value.length);V2?.input({ex:el.dataset.ex,set:el.dataset.set,field:el.dataset.v2Field,value:el.value});return}
  if('bodyWeight' in (el?.dataset||{})){bodyCtl()?.setWeight(el.value);return}
  if('exsearch' in (el?.dataset||{})){A.exQuery=el.value;const box=root.querySelector('.avoid-results');if(box)box.innerHTML=avoidResultsHTML(el.value);return}
