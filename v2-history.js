@@ -18,7 +18,7 @@ function grouped(setLogs,ids){
   const gid=r.workout_exercise_id||r.exercise_key;let e=w.get(gid);
   if(!e)w.set(gid,e={key:r.exercise_key,from:r.substituted_from_key||null,position:num(r.position),rpe:null,order:seq++,sets:[]});
   if(r.rpe!=null)e.rpe=num(r.rpe);
-  e.sets.push({set_number:num(r.set_number),weight:num(r.weight),reps:num(r.reps),rir:num(r.rir),order:seq++});
+  e.sets.push({set_number:num(r.set_number),weight:num(r.weight),reps:num(r.reps),...(r.distance_km!=null?{distance_km:num(r.distance_km)}:{}),rir:num(r.rir),order:seq++});
  }
  for(const w of by.values())for(const e of w.values())e.sets.sort((a,b)=>(a.set_number??1e9)-(b.set_number??1e9)||a.order-b.order);
  return by;
@@ -83,7 +83,8 @@ const increment=w=>w>=60?2.5:w>=20?1.25:0.5;
 // Double progression : un conseil, jamais une modification. Fondé sur la dernière séance de cette clé.
 function advice(plan,setLogs,workouts,key){
  const last=exercise(key,setLogs,workouts).entries[0];if(!last)return null;
- const timed=globalThis.SteroidCatalogue?.byKey?.(key)?.unit==='s'; // gainage : durée, pas de répétitions ni de charge
+ const unitOf=globalThis.SteroidCatalogue?.byKey?.(key)?.unit,timed=unitOf==='s'; // gainage : durée, pas de répétitions ni de charge
+ if(unitOf==='min')return null; // cardio : pas de conseil de répétitions ni de charge
  const target=Number(plan?.sets)||last.sets.length,max=Number(plan?.reps_max)||null,sets=last.sets.filter(s=>s.reps!=null&&s.reps>0);
  if(sets.length<target)return {status:'complete',text:'Dernière fois : '+sets.length+' série'+(sets.length>1?'s':'')+' sur '+target+'. Vise toutes les séries avant d’augmenter.'};
  if(timed||max==null)return null;

@@ -372,9 +372,9 @@ let restAlertSent=false;
 document.addEventListener?.('visibilitychange',()=>{
  const ep=A.session&&!A.demo&&deviceEndpoint();if(!ep||!restAlertOn())return;
  if(document.visibilityState==='hidden'){
-  if(!V2?.inSession())return;const t=V2.tick();const hold=t.hold!=null&&t.hold>5;if(!hold&&!(t.rest>5))return;
-  const secs=hold?t.hold:t.rest,next=hold?'':(root.querySelector('.v2-rest')?.dataset?.next||'');
-  restAlertSent=true;req('/functions/v1/send-reminders',{method:'POST',token:token(),keepalive:true,body:{action:'rest',endpoint:ep,at:Date.now()+secs*1000,next,title:hold?'Tenue terminée':'Repos terminé',body:hold?'Ta série est validée, le repos commence.':''}}).catch(()=>{});
+  if(!V2?.inSession())return;const t=V2.tick();const hold=t.holdEnd!=null&&t.holdEnd>5;if(!hold&&!(t.rest>5))return;
+  const secs=hold?t.holdEnd:t.rest,next=hold?'':(root.querySelector('.v2-rest')?.dataset?.next||''),cardio=t.holdKind==='cardio';
+  restAlertSent=true;req('/functions/v1/send-reminders',{method:'POST',token:token(),keepalive:true,body:{action:'rest',endpoint:ep,at:Date.now()+secs*1000,next,title:hold?(cardio?'Cardio terminé':'Tenue terminée'):'Repos terminé',body:hold?(cardio?'Ton cardio est validé.':'Ta série est validée, le repos commence.'):''}}).catch(()=>{});
  }else if(restAlertSent){restAlertSent=false;req('/functions/v1/send-reminders',{method:'POST',token:token(),keepalive:true,body:{action:'rest-cancel',endpoint:ep}}).catch(()=>{})}
 });
 // Installation guidée : iPhone (Partager → Sur l'écran d'accueil), Android (bouton d'installation du navigateur). Une fois, puis masquée.
@@ -434,7 +434,7 @@ setInterval(()=>{
  {const re=root.querySelector('.v2-rest');if(re&&t.total&&t.rest!=null)re.style.setProperty('--p',Math.max(0,Math.min(1,t.rest/t.total)).toFixed(3))}
  if(t.idle&&!root.querySelector('[aria-label="Tu étais en pause ?"]')){render();return}
  if(t.rest&&!rest){render();return}
- if(t.hold!=null){const ht=root.querySelector('.v2-hold-time');if(!ht){render();return}ht.textContent=globalThis.SteroidUI.clock(t.hold)}
+ if(t.hold!=null){const ht=root.querySelector('.v2-hold[role="timer"] .v2-hold-time'),ph=root.querySelector('.v2-hold[role="timer"]')?.dataset?.phase;if(!ht||(t.holdPhase&&ph!==t.holdPhase)){if(ph&&ph!==t.holdPhase){try{navigator.vibrate?.(120)}catch{}beep(1320,.18)}render();return}ht.textContent=t.holdText??globalThis.SteroidUI.clock(t.hold)}
  if(chrono)chrono.textContent=globalThis.SteroidUI.clock(t.elapsed);
  if(rest&&t.rest!=null)rest.textContent=globalThis.SteroidUI.clock(t.rest).replace(/^0(\d):/,'$1:');
 },1000);

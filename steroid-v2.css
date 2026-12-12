@@ -991,3 +991,16 @@ html:not(.theme-dark) .shell:not(.immersive-shell) .topbar .account-menu-trigger
 
 /* Titres de section : une seule typographie (Archivo, 20 px) pour « Ta semaine », « Par muscle » et les cartes. */
 .v2-section-title,.v2-week-head h2{font-family:Archivo,Inter,sans-serif;font-weight:900;font-size:20px;line-height:1.2;letter-spacing:-.2px}
+/* Cardio et tenues (12/12/2026) : 3-2-1 et changement de côté en grand, champs durée / distance du cardio. */
+.v2-hold.is-lead .v2-hold-time{font-size:64px;color:var(--accent,#0B4D3B)}
+.v2-hold.is-lead small{font-weight:700;color:#0B4D3B}
+.v2-cardio-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}
+.v2-cardio-fields:has(.v2-cfield:only-child){grid-template-columns:1fr}
+.v2-cfield{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#6B6B63}
+.v2-cfield-in{display:flex;align-items:center;gap:6px}
+.v2-cfield-in .v2-cell{min-height:48px;font-size:20px}
+.v2-cfield-in .v2-cell::placeholder{font-size:14px;font-weight:600;color:#75867D}
+.v2-cfield-in small{font-size:14px;color:#6B6B63;min-width:24px}
+.v2-cardio-card .v2-btn--ghost{margin-top:2px}
+html.theme-dark .v2-hold.is-lead small,html.theme-dark .v2-hold-time{color:var(--text)}
+.v2-one .v2-steppers:has(>.v2-stepper:only-child){grid-template-columns:minmax(0,1fr)}

@@ -5,16 +5,28 @@
 'use strict';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const Cat=()=>globalThis.SteroidCatalogue;
-// Unité d'un exercice : secondes pour les exercices tenus (gainage), répétitions sinon.
-const timed=key=>globalThis.SteroidCatalogue?.byKey(key)?.unit==='s';
-const unit=key=>timed(key)?' s':' rép.';
+// Façon de mesurer un exercice (catalogue : measureOf) : cardio (minutes), hold (secondes), reps (sans charge), load (charge × rép.).
+const kindOf=(key,ux=[])=>globalThis.SteroidCatalogue?.measureOf?globalThis.SteroidCatalogue.measureOf(key,ux):'load';
+const timed=(key,ux)=>kindOf(key,ux)==='hold';
+const unit=(key,ux)=>({hold:' s',cardio:' min'})[kindOf(key,ux)]||' rép.';
+// Durée prévue d'un cardio (minutes) : reps_min ; ancien réglage « 1 rép. + repos de 40 min » : le repos donne la durée.
+const cardioMin=p=>{const r=Number(p?.reps_min)||0,rest=Number(p?.rest_seconds)||0;return r>=5?Math.round(r):rest>=300?Math.round(rest/60):20};
+const km=v=>v==null?'':Number(v).toLocaleString('fr-FR',{maximumFractionDigits:2})+' km';
 const nameOf=(key,ux=[])=>Cat()?.byKey(key)?.name||ux.find(u=>u.key===key)?.name||'Exercice';
 const kg=v=>v==null?'—':Number(v).toLocaleString('fr-FR',{maximumFractionDigits:2});
 const clock=sec=>{sec=Math.max(0,Math.round(sec||0));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60,p=n=>String(n).padStart(2,'0');return h?h+':'+p(m)+':'+p(s):p(m)+':'+p(s)};
 const restText=sec=>{sec=Number(sec)||0;if(sec<60)return sec+' s';const m=Math.floor(sec/60),s=sec%60;return m+' min'+(s?' '+s:'')};
 // Réglages d'un exercice du programme : séries, répétitions (ou secondes), repos. Les valeurs actuelles restent toujours proposées.
 const REPS_PRESETS=[[4,6],[5,8],[6,8],[6,10],[8,10],[8,12],[10,12],[10,15],[12,15],[12,20],[15,20],[20,30]],SECS_PRESETS=[[20,30],[30,45],[30,60],[45,60],[60,90]],REST_PRESETS=[30,45,60,75,90,120,150,180,240,300];
-function progParams(e){
+const MIN_PRESETS=[5,10,15,20,25,30,40,45,60,75,90];
+function progParams(e,ux=[]){
+ if(kindOf(e.exercise_key,ux)==='cardio'){
+  // Cardio : des blocs et une durée en minutes (pas de répétitions ni de repos).
+  const m=cardioMin(e),id=esc(e.id),all=MIN_PRESETS.includes(m)?MIN_PRESETS:[...MIN_PRESETS,m].sort((a,b)=>a-b);
+  return '<div class="v2-prog-params">'
+   +'<label>Blocs<select class="v2-select" data-v2-sets="'+id+'">'+[1,2,3,4].map(n=>'<option '+(n===Number(e.sets)?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+   +'<label>Minutes<select class="v2-select" data-v2-reps="'+id+'" aria-label="Minutes">'+all.map(n=>'<option value="'+n+'-'+n+'"'+(n===m?' selected':'')+'>'+n+'</option>').join('')+'</select></label></div>';
+ }
  const tm=timed(e.exercise_key),cur=[Number(e.reps_min)||0,Number(e.reps_max)||0],id=esc(e.id);
  const pre=tm?SECS_PRESETS:REPS_PRESETS,all=pre.some(r=>r[0]===cur[0]&&r[1]===cur[1])||!cur[0]?pre:[...pre,cur].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  const rest=Number(e.rest_seconds)||0,rs=REST_PRESETS.includes(rest)||!rest?REST_PRESETS:[...REST_PRESETS,rest].sort((a,b)=>a-b);
@@ -166,7 +178,9 @@ function session({tip=null,workout,index=0,hold=null,elapsed=0,paused=false,paus
  const list=ordered(workout).filter(e=>e.status!=='skipped');
  const i=Math.max(0,Math.min(index,list.length-1)),e=list[i];
  if(!e)return '<section class="v2-session"><p>Aucun exercice dans cette séance.</p><button type="button" class="v2-btn v2-btn--ghost v2-btn--danger" data-action="v2-abandon">Abandonner la séance</button></section>';
- const p=e.plan||{},prev=last[e.exercise_key],name=nameOf(e.exercise_key,userExercises),tm=timed(e.exercise_key),cur=e.sets.find(x=>!x.completed);
+ const p=e.plan||{},prev=last[e.exercise_key],name=nameOf(e.exercise_key,userExercises),kind=kindOf(e.exercise_key,userExercises),tm=kind==='hold',cardio=kind==='cardio',bw=kind==='reps',cur=e.sets.find(x=>!x.completed);
+ const sides=tm?(globalThis.SteroidCatalogue?.sidesOf?.(e.exercise_key)||1):1;
+ const target=cardio?cardioMin(p)+' min'+(e.sets.length>1?' · '+plural(e.sets.length,'bloc','blocs'):''):reps(p.reps_min,p.reps_max)+unit(e.exercise_key,userExercises)+(sides>1?' par côté':'');
  let html='<section class="v2-session v2-one" aria-label="Séance en cours"><header class="v2-session-top"><button type="button" class="v2-homebtn" data-action="v2-exit" aria-label="Accueil : la séance reste en cours">'+icon('left','v2-ic v2-ic--sm')+'<span>Accueil</span></button>'
   +'<button type="button" class="v2-chrono'+(paused?' is-paused':'')+'" data-action="'+(paused?'v2-resume':'v2-pause')+'" aria-label="'+(paused?'Reprendre la séance':'Mettre la séance en pause')+'">'+icon(paused?'play':'pause','v2-ic v2-ic--sm')+'<span>'+clock(elapsed)+'</span></button>'
   +'<button type="button" class="v2-iconbtn" data-action="v2-more" aria-label="Plus d’options">'+icon('more')+'</button></header>'
@@ -175,24 +189,38 @@ function session({tip=null,workout,index=0,hold=null,elapsed=0,paused=false,paus
  // En-tête : pictogramme (ouvre « Comment faire »), nom, position et consigne courte.
  const M=globalThis.SteroidMoves,{pattern}=moveInfo(e.exercise_key,userExercises);
  html+='<div class="v2-ex-head2"><button type="button" class="v2-ex-pic" data-action="v2-howto" aria-label="Comment faire : '+esc(name)+'">'+(M?.pic?M.pic(e.exercise_key,pattern,{size:52}):'')+'</button>'
-  +'<div class="v2-ex-id"><h1 class="v2-ex-title'+(String(name).length>26?' is-long':'')+'" title="'+esc(name)+'">'+esc(name)+'</h1><p>Exercice '+(i+1)+' sur '+list.length+' · '+reps(p.reps_min,p.reps_max)+unit(e.exercise_key)+'</p><button type="button" class="v2-inline-link" data-action="v2-howto">Comment faire</button></div></div>';
+  +'<div class="v2-ex-id"><h1 class="v2-ex-title'+(String(name).length>26?' is-long':'')+'" title="'+esc(name)+'">'+esc(name)+'</h1><p>Exercice '+(i+1)+' sur '+list.length+' · '+esc(target)+'</p><button type="button" class="v2-inline-link" data-action="v2-howto">Comment faire</button></div></div>';
  if(light&&i===0)html+='<p class="v2-note">'+icon('coach','v2-ic v2-ic--sm')+'<span><b>Semaine allégée :</b> moins de séries, mêmes charges.</span></p>';
  if(intro&&!light&&i===0)html+='<p class="v2-note">'+icon('coach','v2-ic v2-ic--sm')+'<span><b>Semaine de prise en main :</b> garde 3 répétitions en réserve, on cale les charges.</span></p>';
  if(warmup&&warmup.ex===e.id)html+='<p class="v2-note">'+icon('coach','v2-ic v2-ic--sm')+'<span><b>Échauffement :</b> '+(warmup.sets?warmup.sets.map(x=>kg(x.weight)+' kg × '+x.reps).join(', '):'2 séries légères (8 puis 4 répétitions)')+'. Non comptées.</span></p>';
  // Carte de la série
  const restFull=Boolean(rest&&!rest.min);
- const dot=s=>s.completed?'<button type="button" class="v2-dot is-done" data-action="v2-set" data-ex="'+esc(e.id)+'" data-set="'+s.set_number+'" aria-pressed="true" aria-label="'+(tm?'Tenue '+s.set_number+' validée : '+(s.reps??'—')+' secondes':'Série '+s.set_number+' validée : '+(s.weight==null?'—':kg(s.weight)+' kg')+' × '+(s.reps??'—'))+' (toucher pour la rouvrir)">'+s.set_number+'</button>'
+ const doneText=s=>cardio?(e.sets.length>1?'Bloc '+s.set_number:'Cardio')+' validé : '+(s.reps??'—')+' min'+(s.distance_km!=null?', '+km(s.distance_km):''):tm?'Tenue '+s.set_number+' validée : '+(s.reps??'—')+' secondes'+(sides>1?' par côté':''):bw?'Série '+s.set_number+' validée : '+(s.reps??'—')+' répétitions':'Série '+s.set_number+' validée : '+(s.weight==null?'—':kg(s.weight)+' kg')+' × '+(s.reps??'—');
+ const dot=s=>s.completed?'<button type="button" class="v2-dot is-done" data-action="v2-set" data-ex="'+esc(e.id)+'" data-set="'+s.set_number+'" aria-pressed="true" aria-label="'+doneText(s)+' (toucher pour la rouvrir)">'+s.set_number+'</button>'
   :'<span class="v2-dot'+(s===cur?' is-current':'')+'" aria-hidden="true">'+s.set_number+'</span>';
- html+='<div class="v2-card-set"><div class="v2-card-row"><div class="v2-dots" role="group" aria-label="Séries">'+e.sets.map(dot).join('')+'</div>'+(prev?'<span class="v2-lastline">Dernière fois <b>'+(tm?(prev.reps??'—')+' s':(prev.weight==null?'—':kg(prev.weight))+' × '+(prev.reps??'—'))+'</b></span>':'')+'</div>';
+ html+='<div class="v2-card-set"><div class="v2-card-row"><div class="v2-dots" role="group" aria-label="Séries">'+e.sets.map(dot).join('')+'</div>'+(prev?'<span class="v2-lastline">Dernière fois <b>'+(cardio?(prev.reps??'—')+' min'+(prev.distance_km!=null?' · '+km(prev.distance_km):''):tm?(prev.reps??'—')+' s':bw?(prev.reps??'—')+' rép.':(prev.weight==null?'—':kg(prev.weight))+' × '+(prev.reps??'—'))+'</b></span>':'')+'</div>';
  if(advice[e.exercise_key])html+='<p class="v2-advice2">'+esc(advice[e.exercise_key].text)+'</p>';
  if(rate&&!restFull)html+=rateBlock(rate,'v2-rate2'+(guide===3?' is-spot':''));
- if(cur&&tm){
-  // Gainage : un seul bouton. Démarrer lance le compte à rebours ; la fin ou « Arrêter » valide la série et lance le repos.
+ if(cur&&cardio){
+  // Cardio : un grand chrono (durée prévue). Démarrer lance un 3-2-1 puis le compte à rebours ; la fin ou « Terminer » valide
+  // le bloc avec la durée faite. Sans chrono : noter la durée (et la distance) puis « Valider ».
+  const n=cur.set_number,tgt=cardioMin(p),on=Boolean(hold&&hold.ex===e.id&&hold.set===n);
+  const field=(f,lab,mode,max,ph,val,suffix)=>'<label class="v2-cfield"><span>'+lab+'</span><span class="v2-cfield-in"><input class="v2-cell" aria-label="'+lab+'" data-v2-field="'+f+'" data-ex="'+esc(e.id)+'" data-set="'+n+'" type="text" inputmode="'+mode+'" autocomplete="off" maxlength="'+max+'" placeholder="'+ph+'" value="'+(val==null?'':esc(String(val).replace('.',',')))+'"><small>'+suffix+'</small></span></label>';
+  html+='<div class="v2-current v2-hold-card v2-cardio-card" aria-label="'+(e.sets.length>1?'Bloc '+n+' sur '+e.sets.length:'Cardio')+'"><p class="v2-current-title">'+(e.sets.length>1?'Bloc '+n+' <small>sur '+e.sets.length+'</small>':'Cardio <small>'+tgt+' min</small>')+'</p>'
+   +(on?holdView(hold,'Cardio en cours')+'<button type="button" class="v2-btn v2-btn--big v2-hold-stop" data-action="v2-hold-stop" data-ex="'+esc(e.id)+'" data-set="'+n+'">'+icon('check','v2-ic v2-ic--sm')+'Terminer</button>'
+    :'<div class="v2-hold" data-phase="idle"><span class="v2-hold-time">'+clock(tgt*60)+'</span><small>objectif</small></div>'
+     +'<button type="button" class="v2-btn v2-btn--big v2-hold-start" data-action="v2-hold-start" data-ex="'+esc(e.id)+'" data-set="'+n+'"'+(paused?' disabled':'')+'>'+icon('play','v2-ic v2-ic--sm')+'Démarrer</button>')
+   +'<div class="v2-cardio-fields">'+(on?'':field('reps','Durée','numeric',3,String(tgt),cur.reps,'min'))+field('distance_km','Distance','decimal',5,'facultatif',cur.distance_km,'km')+'</div>'
+   +(on?'':'<button type="button" class="v2-btn v2-btn--ghost" data-action="v2-set" data-ex="'+esc(e.id)+'" data-set="'+n+'" aria-pressed="false">'+icon('check','v2-ic v2-ic--sm')+'Valider sans chrono</button>')
+   +'</div>';
+ }else if(cur&&tm){
+  // Tenue (gainage) : un seul bouton. Démarrer lance un 3-2-1 puis le compte à rebours (côté gauche puis droit si besoin) ;
+  // la fin ou « Arrêter » valide la série et lance le repos.
   const n=cur.set_number,tgt=Math.max(1,Math.round(Number(p.reps_min)||30)),on=Boolean(hold&&hold.ex===e.id&&hold.set===n);
   html+='<div class="v2-current v2-hold-card" aria-label="Tenue '+n+' sur '+e.sets.length+'"><p class="v2-current-title">Tenue '+n+' <small>sur '+e.sets.length+'</small></p>'
-   +(on?'<div class="v2-hold" role="timer" aria-label="Tenue en cours"><span class="v2-hold-time">'+clock(hold.remaining)+'</span><small>sur '+clock(hold.total)+'</small></div>'
+   +(on?holdView(hold,'Tenue en cours')
      +'<button type="button" class="v2-btn v2-btn--big v2-hold-stop" data-action="v2-hold-stop" data-ex="'+esc(e.id)+'" data-set="'+n+'">'+icon('pause','v2-ic v2-ic--sm')+'Arrêter</button>'
-    :'<div class="v2-hold"><span class="v2-hold-time">'+clock(tgt)+'</span><small>cible</small></div>'
+    :'<div class="v2-hold" data-phase="idle"><span class="v2-hold-time">'+clock(tgt)+'</span><small>'+(sides>1?'cible par côté (gauche puis droit)':'cible')+'</small></div>'
      +'<button type="button" class="v2-btn v2-btn--big v2-hold-start" data-action="v2-hold-start" data-ex="'+esc(e.id)+'" data-set="'+n+'"'+(paused?' disabled':'')+'>'+icon('clock','v2-ic v2-ic--sm')+'Démarrer</button>')
    +'</div>';
 }else if(cur){
@@ -201,11 +229,12 @@ function session({tip=null,workout,index=0,hold=null,elapsed=0,paused=false,paus
   const step=(f,dlt,lab)=>'<button type="button" class="v2-step" data-action="v2-step" data-ex="'+esc(e.id)+'" data-set="'+n+'" data-f="'+f+'" data-d="'+dlt+'" aria-label="'+lab+'">'+icon(dlt<0?'minus':'plus')+'</button>';
   html+=(tp?'<div class="v2-tip v2-tip--'+tp.kind+'" role="status" aria-label="'+(tp.kind==='up'?'Belle marge sur la série précédente':'Série précédente trop lourde')+' : essaie '+kg(tp.weight)+' kilos">'+icon(tp.kind==='up'?'up':'down','v2-ic v2-ic--sm')+'<span>Essaie <b>'+kg(tp.weight)+' kg</b></span><button type="button" class="v2-tip-apply" data-action="v2-tip-apply">Appliquer</button></div>':'')
    +'<div class="v2-current" aria-label="Série '+n+' sur '+e.sets.length+'"><p class="v2-current-title">Série '+n+' <small>sur '+e.sets.length+'</small></p><div class="v2-steppers'+(guide===1?' is-spot':'')+'">'
-   +(tm?'':'<div class="v2-stepper"><span>kg</span><div>'+step('weight',-wStep,'Retirer 2,5 kg')+cell('weight','Charge (kg)','decimal',6)+step('weight',wStep,'Ajouter 2,5 kg')+'</div><small class="v2-hint">par pas de 2,5</small></div>')
+   +(tm||bw?'':'<div class="v2-stepper"><span>kg</span><div>'+step('weight',-wStep,'Retirer 2,5 kg')+cell('weight','Charge (kg)','decimal',6)+step('weight',wStep,'Ajouter 2,5 kg')+'</div><small class="v2-hint">par pas de 2,5</small></div>')
    +'<div class="v2-stepper"><span>'+(tm?'sec.':'rép.')+'</span><div>'+step('reps',-rStep,tm?'Retirer 5 secondes':'Retirer une répétition')+cell('reps',tm?'Secondes':'Répétitions','numeric',3)+step('reps',rStep,tm?'Ajouter 5 secondes':'Ajouter une répétition')+'</div>'+(p.reps_min!=null?'<small class="v2-hint">cible '+reps(p.reps_min,p.reps_max).replace(/\s*rép\.?$/,'')+'</small>':'')+'</div></div>'
    +(tm?(hold&&hold.ex===e.id&&hold.set===n?'<div class="v2-hold" role="timer" aria-label="Tenue en cours"><span class="v2-hold-time">'+clock(hold.remaining)+'</span><small>sur '+clock(hold.total)+'</small><button type="button" class="v2-btn v2-btn--ghost" data-action="v2-hold-stop" data-ex="'+esc(e.id)+'" data-set="'+n+'">'+icon('pause','v2-ic v2-ic--sm')+'Arrêter la tenue</button></div>':'<button type="button" class="v2-btn v2-btn--ghost v2-hold-start" data-action="v2-hold-start" data-ex="'+esc(e.id)+'" data-set="'+n+'">'+icon('clock','v2-ic v2-ic--sm')+'Lancer la tenue'+(p.reps_min!=null?' ('+Math.round(Number(p.reps_min))+' s)':'')+'</button>'):'')
    +'<button type="button" class="v2-btn v2-btn--big v2-validate'+(guide===2?' is-spot':'')+'" data-action="v2-set" data-ex="'+esc(e.id)+'" data-set="'+n+'" aria-pressed="false">'+icon('check')+'Valider la série '+n+'</button></div>';
- }else html+='<p class="v2-ex-done">'+icon('check','v2-ic v2-ic--sm')+'<span>Toutes les séries sont faites.</span></p>';
+ }else{const ds=e.sets.filter(x=>x.completed),mins=ds.reduce((n,x)=>n+(Number(x.reps)||0),0),dist=ds.reduce((n,x)=>x.distance_km!=null?(n||0)+Number(x.distance_km):n,null);
+  html+='<p class="v2-ex-done">'+icon('check','v2-ic v2-ic--sm')+'<span>'+(cardio?'Cardio fait : '+mins+' min'+(dist!=null?' · '+km(dist):'')+'.':'Toutes les séries sont faites.')+'</span></p>'}
  html+='</div>';
  // Pied : repos réduit (barre) puis navigation
  const anyDone=(workout.exercises||[]).some(x=>(x.sets||[]).some(z=>z.completed)),allDone=list.every(x=>x.sets.every(z=>z.completed));
@@ -227,9 +256,16 @@ function session({tip=null,workout,index=0,hold=null,elapsed=0,paused=false,paus
  if(guide===1||guide===2||(guide===3&&rate))html+=guideCard(guide);
  return html+'</section>';
 }
+// Chrono d'une tenue ou d'un cardio : 3-2-1 (« Prêt ? »), puis le temps restant ; « Change de côté » entre deux côtés.
+function holdText(h){return h.phase==='lead'||h.phase==='switch'?String(h.remaining):clock(h.remaining)}
+function holdView(h,label){
+ const cap=h.phase==='lead'?'Prêt ?':h.phase==='switch'?'Change de côté':(h.sides>1?'Côté '+(h.side===1?'gauche':'droit')+' · ':'')+'sur '+clock(h.total);
+ return '<div class="v2-hold'+(h.phase==='lead'||h.phase==='switch'?' is-lead':'')+'" data-phase="'+esc((h.phase||'go')+(h.side||1))+'" role="timer" aria-label="'+esc(label)+'"><span class="v2-hold-time">'+holdText(h)+'</span><small>'+esc(cap)+'</small></div>';
+}
 // Ressenti de la série validée en un appui (répétitions en réserve : Facile ≥ 3, Correct 1-2, Dur 0).
 function rateBlock(rate,cls){
- return '<div class="'+cls+'" role="group" aria-label="Ressenti de la série '+rate.set+'"><span>La série '+rate.set+' était…</span><div>'+RATES.map(([v,t,h])=>'<button type="button" data-action="v2-rir" data-ex="'+esc(rate.ex)+'" data-set="'+rate.set+'" data-rir="'+v+'" aria-pressed="'+(rate.rir===v)+'" title="'+esc(h)+'">'+t+'</button>').join('')+'</div></div>';
+ const what=rate.kind==='cardio'?'Ce cardio':rate.kind==='hold'?'La tenue '+rate.set:'La série '+rate.set,tip=rate.kind==='cardio'||rate.kind==='hold'?['facile, tu aurais pu continuer','juste ce qu’il faut','tu étais au bout']:null;
+ return '<div class="'+cls+'" role="group" aria-label="Ressenti : '+esc(what)+'"><span>'+esc(what)+' était…</span><div>'+RATES.map(([v,t,h],k)=>[v,t,tip?tip[k]:h]).map(([v,t,h])=>'<button type="button" data-action="v2-rir" data-ex="'+esc(rate.ex)+'" data-set="'+rate.set+'" data-rir="'+v+'" aria-pressed="'+(rate.rir===v)+'" title="'+esc(h)+'">'+t+'</button>').join('')+'</div></div>';
 }
 
 function machineSheet({exercise,alternatives=[],canLater=true,practiced={}}={}){
@@ -285,7 +321,7 @@ function summary({workout,pending=0,refused=0,local=false,userExercises=[],recor
  return (celebrate?confetti(workout.id):'')+'<section class="v2-summary'+(celebrate?' is-celebrating':'')+'"><div class="v2-done-mark">'+icon('check')+'</div><h1 class="v2-hello">Séance terminée</h1><p class="v2-motivation">'+esc(motivation(workout.id))+'</p><dl class="v2-figures v2-figures--dark"><div><b>'+minTxt+' min</b> <span>d’effort</span></div><div><b>'+plural(done,'série validée','séries validées').replace(/^(\d+) /,'$1</b> <span>')+'</span></div><div><b>'+Math.round(vol).toLocaleString('fr-FR')+'</b> <span>kg soulevés</span></div></dl>'
   +(records.length?'<ul class="v2-records">'+records.map(r=>'<li>'+icon('trophy','v2-ic v2-ic--sm')+'<span>Nouveau record : '+recordText(r,userExercises)+'</span></li>').join('')+'</ul>':'')
   +(streak>=2?'<p class="v2-streak">'+icon('flame','v2-ic v2-ic--sm')+'<span><b>'+streak+(streak>1?'e':'re')+' semaine d’affilée</b> avec au moins une séance.</span></p>':'')
-  +(compare.length?'<h2 class="v2-card-title">Par rapport à la dernière fois</h2><ul class="v2-compare">'+compare.map(c=>'<li class="'+(c.diff>0?'is-up':'is-down')+'"><span>'+esc(nameOf(c.key,userExercises))+'</span><b>'+(c.diff>0?'+':'−')+(c.kind==='kg'?kg(Math.abs(c.diff))+' kg':plural(Math.abs(c.diff),'rép.','rép.'))+'</b></li>').join('')+'</ul>':'')
+  +(compare.length?'<h2 class="v2-card-title">Par rapport à la dernière fois</h2><ul class="v2-compare">'+compare.map(c=>'<li class="'+(c.diff>0?'is-up':'is-down')+'"><span>'+esc(nameOf(c.key,userExercises))+'</span><b>'+(c.diff>0?'+':'−')+(c.kind==='kg'?kg(Math.abs(c.diff))+' kg':c.kind==='min'?Math.abs(c.diff)+' min':c.kind==='s'?Math.abs(c.diff)+' s':plural(Math.abs(c.diff),'rép.','rép.'))+'</b></li>').join('')+'</ul>':'')
   +'<button type="button" class="v2-btn v2-btn--ghost" data-action="share-summary">'+icon('share')+'Partager ma séance</button><ul class="v2-sum-list">'+list.map(e=>{const d=e.sets.filter(s=>s.completed).length;return '<li><span>'+esc(nameOf(e.exercise_key,userExercises))+'</span><small>'+(e.status==='skipped'?'passé':d+'/'+e.sets.length)+'</small></li>'}).join('')+'</ul>'
   +'<button type="button" class="v2-btn v2-btn--ghost" data-action="v2-cardio-open" data-workout="'+esc(workout.id)+'">'+icon('plus')+'Ajouter du cardio</button><p class="v2-sync" role="status">'+(refused?'Une partie a été refusée par le serveur : elle reste sur ce téléphone. Réessaie avec le bouton en haut de l’écran.':pending?'Enregistrée sur ce téléphone, envoi en attente.':local?'Enregistrée sur ce téléphone.':'Enregistrée.')+'</p><button type="button" class="v2-btn v2-btn--big" data-action="v2-close-summary">Retour à l’accueil</button></section>';
 }
@@ -322,7 +358,9 @@ function cardioBlock(weeks){
 const WD=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
 function dayText(iso){const d=new Date(iso);return Number.isNaN(d.getTime())?'':WD[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]}
 // Sans charge notée : seulement les répétitions (jamais « 0 kg »).
-const setText=(s,key)=>timed(key)?(s.reps??'—')+' s':s.weight==null?(s.reps??'—')+' reps':kg(s.weight)+' × '+(s.reps??'—');
+const setText=(s,key,ux=[])=>{const k=kindOf(key,ux);return k==='cardio'?(s.reps??'—')+' min'+(s.distance_km!=null?' · '+km(s.distance_km):''):k==='hold'?(s.reps??'—')+' s':s.weight==null||k==='reps'?(s.reps??'—')+' reps':kg(s.weight)+' × '+(s.reps??'—')};
+// Ligne d'un exercice dans le programme : « 3 × 8 à 12 rép. », « 2 × 30 à 45 s », « 1 × 20 min ».
+const planText=(e,ux=[])=>kindOf(e.exercise_key,ux)==='cardio'?(Number(e.sets)>1?e.sets+' × ':'')+cardioMin(e)+' min':e.sets+' × '+reps(e.reps_min,e.reps_max)+unit(e.exercise_key,ux)+(globalThis.SteroidCatalogue?.sidesOf?.(e.exercise_key)===2?' par côté':'');
 function diffText(d){
  if(!d)return '';
  if(d.weight)return '<span class="v2-diff'+(d.weight>0?' is-up':'')+'">'+(d.weight>0?'+':'−')+kg(Math.abs(d.weight))+' kg</span>';
@@ -337,7 +375,7 @@ function sessionsHTML(list,open,userExercises,records){
   return '<button type="button" class="v2-link v2-back" data-action="v2-history-close">'+icon('left','v2-ic v2-ic--sm')+'Toutes les séances</button>'
    +'<section class="v2-card"><p class="v2-muted">'+esc(dayText(s.date))+'</p><h2 class="v2-card-title">'+esc(s.title)+'</h2><p class="v2-muted">'+[durTxt(s),plural(s.sets,'série validée','séries validées'),Math.round(s.volume).toLocaleString('fr-FR')+' kg'].filter(Boolean).join(' · ')+'</p>'
    +(records?.length?'<ul class="v2-records">'+records.map(r=>'<li>'+icon('trophy','v2-ic v2-ic--sm')+'<span>Record : '+recordText(r,userExercises)+'</span></li>').join('')+'</ul>':'')+'</section>'
-   +(s.exercises.length?'<ul class="v2-sum-list">'+s.exercises.map(e=>'<li class="v2-hist-ex"><span><b>'+esc(nameOf(e.key,userExercises))+'</b>'+(e.from?'<small>à la place de '+esc(nameOf(e.from,userExercises))+'</small>':'')+'</span><small>'+e.sets.map(x=>setText(x,e.key)).join(' · ')+'</small></li>').join('')+'</ul>':'<p class="v2-card v2-empty">Aucune série validée dans cette séance.</p>')
+   +(s.exercises.length?'<ul class="v2-sum-list">'+s.exercises.map(e=>'<li class="v2-hist-ex"><span><b>'+esc(nameOf(e.key,userExercises))+'</b>'+(e.from?'<small>à la place de '+esc(nameOf(e.from,userExercises))+'</small>':'')+'</span><small>'+e.sets.map(x=>setText(x,e.key,userExercises)).join(' · ')+'</small></li>').join('')+'</ul>':'<p class="v2-card v2-empty">Aucune série validée dans cette séance.</p>')
    +(s.cardio.length?'<p class="v2-muted">Cardio : '+s.cardio.map(c=>esc(cardioName(c.type))+' '+c.minutes+' min').join(', ')+'</p>':'');
  }
  if(!list.length)return '<p class="v2-card v2-empty">Tes séances terminées apparaîtront ici.</p>';
@@ -389,22 +427,22 @@ function gridCard(g){
 }
 function stalledCard(list=[],userExercises){
  if(!list.length)return '';
- return '<section class="v2-card v2-stalled"><h2 class="v2-card-title">À relancer</h2><p class="v2-muted">Pas de progrès sur les '+list[0].sessions+' dernières séances.</p><ul>'+list.slice(0,3).map(x=>'<li><span><b>'+esc(nameOf(x.key,userExercises))+'</b><small>'+esc(setText(x.best,x.key))+(x.advice?' · '+esc(x.advice):'')+'</small></span><button type="button" class="v2-link" data-action="v2-progress-ex" data-key="'+esc(x.key)+'">Voir</button></li>').join('')+'</ul></section>';
+ return '<section class="v2-card v2-stalled"><h2 class="v2-card-title">À relancer</h2><p class="v2-muted">Pas de progrès sur les '+list[0].sessions+' dernières séances.</p><ul>'+list.slice(0,3).map(x=>'<li><span><b>'+esc(nameOf(x.key,userExercises))+'</b><small>'+esc(setText(x.best,x.key,userExercises))+(x.advice?' · '+esc(x.advice):'')+'</small></span><button type="button" class="v2-link" data-action="v2-progress-ex" data-key="'+esc(x.key)+'">Voir</button></li>').join('')+'</ul></section>';
 }
 // Détail par muscle : pastilles, exercice principal (courbe, mesure, conseil), autres exercices, séance par séance.
 function muscleBlock({progress,selected,metric,userExercises,history,advice,truncated,muscles,muscle,others}){
  const key=selected;if(!key||!progress?.byKey?.[key])return '';
- const points=progress.byKey[key],rec=history?.key===key&&!truncated?history.record:null,tm=timed(key),noWeight=!points.some(p=>p.weight!=null);
+ const points=progress.byKey[key],rec=history?.key===key&&!truncated?history.record:null,tm=kindOf(key,userExercises)!=='load',noWeight=!points.some(p=>p.weight!=null);
  if(noWeight&&metric==='weight')metric='reps'; // exercice sans charge : la courbe des répétitions
  let h='<h2 class="v2-section-title" id="v2-par-muscle">Par muscle</h2><div class="v2-chips" role="group" aria-label="Muscle">'+muscles.map(m=>'<button type="button" data-action="v2-muscle" data-muscle="'+esc(m)+'" aria-pressed="'+(m===muscle)+'">'+esc(m)+'</button>').join('')+'</div>';
  const first=points[0],last=points.at(-1),dw=first&&last&&first.weight!=null&&last.weight!=null&&points.length>1?Number((last.weight-first.weight).toFixed(2)):null;
- h+='<section class="v2-card v2-muscle-ex"><div class="v2-card-row"><span><b class="v2-muscle-name">'+esc(nameOf(key,userExercises))+'</b><small class="v2-muted">'+(rec?'Meilleure série : '+esc(rec.weight!=null&&!tm?kg(rec.weight)+' kg × '+rec.reps:setText(rec,key)):plural(points.length,'séance','séances'))+'</small></span>'+(dw?'<span class="v2-volume-trend'+(dw<0?' is-down':'')+'">'+(dw>0?'+':'−')+kg(Math.abs(dw))+' kg</span>':'')+'</div>'
+ h+='<section class="v2-card v2-muscle-ex"><div class="v2-card-row"><span><b class="v2-muscle-name">'+esc(nameOf(key,userExercises))+'</b><small class="v2-muted">'+(rec?'Meilleure série : '+esc(rec.weight!=null&&!tm?kg(rec.weight)+' kg × '+rec.reps:setText(rec,key,userExercises)):plural(points.length,'séance','séances'))+'</small></span>'+(dw?'<span class="v2-volume-trend'+(dw<0?' is-down':'')+'">'+(dw>0?'+':'−')+kg(Math.abs(dw))+' kg</span>':'')+'</div>'
   +(tm||noWeight?'':'<div class="v2-seg" role="group" aria-label="Mesure">'+[['weight','Charge'],['reps','Répétitions'],['volume','Volume']].map(([v,t])=>'<button type="button" data-action="v2-metric" data-metric="'+v+'" aria-pressed="'+(metric===v)+'">'+t+'</button>').join('')+'</div>')
   +(chart(points,tm?'reps':metric)||'<p class="v2-muted">Pas encore de valeur pour cette mesure.</p>')
   +(advice?'<div class="v2-advice-inline">'+icon('coach','v2-ic v2-ic--sm')+'<p><b>Prochaine fois :</b> '+esc(advice.text)+'</p></div>':'')+'</section>';
- if(others.length)h+='<section class="v2-card v2-others"><h2 class="v2-card-title">Autres exercices'+(muscle?' · '+esc(muscle.toLowerCase()):'')+'</h2>'+others.map(o=>'<button type="button" class="v2-other" data-action="v2-progress-ex" data-key="'+esc(o.key)+'"><span>'+esc(nameOf(o.key,userExercises))+'</span><b>'+esc(o.best?setText(o.best,o.key):'—')+'</b></button>').join('')+'</section>';
+ if(others.length)h+='<section class="v2-card v2-others"><h2 class="v2-card-title">Autres exercices'+(muscle?' · '+esc(muscle.toLowerCase()):'')+'</h2>'+others.map(o=>'<button type="button" class="v2-other" data-action="v2-progress-ex" data-key="'+esc(o.key)+'"><span>'+esc(nameOf(o.key,userExercises))+'</span><b>'+esc(o.best?setText(o.best,o.key,userExercises):'—')+'</b></button>').join('')+'</section>';
  const entries=history?.key===key?history.entries.slice(0,5):[];
- if(entries.length)h+='<section class="v2-card"><h2 class="v2-card-title">Séance par séance</h2><ul class="v2-compare">'+entries.map(e=>'<li><div><b>'+esc(dayText(e.date))+'</b>'+(e.from?'<small>à la place de '+esc(nameOf(e.from,userExercises))+'</small>':'')+'</div><span>'+e.sets.map(x=>setText(x,e.key)).join(' · ')+'</span>'+diffText(e.diff)+'</li>').join('')+'</ul></section>';
+ if(entries.length)h+='<section class="v2-card"><h2 class="v2-card-title">Séance par séance</h2><ul class="v2-compare">'+entries.map(e=>'<li><div><b>'+esc(dayText(e.date))+'</b>'+(e.from?'<small>à la place de '+esc(nameOf(e.from,userExercises))+'</small>':'')+'</div><span>'+e.sets.map(x=>setText(x,e.key,userExercises)).join(' · ')+'</span>'+diffText(e.diff)+'</li>').join('')+'</ul></section>';
  return h;
 }
 
@@ -419,7 +457,7 @@ function whyCard(reasons=[]){if(!reasons.length)return '';return '<details class
 const listBlock=(title,items)=>items.length?'<section class="v2-card"><h2 class="v2-card-title">'+title+'</h2><ul class="v2-bullets">'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>':'';
 function review({review:r,userExercises=[]}={}){
  const rec=r.recommendation,evo=[...r.evolutions].sort((a,b)=>(b.weight??0)-(a.weight??0)).slice(0,6);
- const one=(x,key)=>timed(key)?x.reps+' s':x.weight==null?x.reps+' reps':kg(x.weight)+' × '+x.reps;
+ const one=(x,key)=>setText(x,key,userExercises);
  return '<section class="v2-progress v2-review"><button type="button" class="v2-link v2-back" data-action="v2-review-close">'+icon('left','v2-ic v2-ic--sm')+'Accueil</button><h1 class="v2-hello">Bilan du cycle</h1>'
   +'<dl class="v2-figures v2-figures--dark"><div><b>'+r.done+'/'+r.planned+'</b> <span>séances faites</span></div><div><b>'+r.weeks+'</b> <span>'+(r.weeks>1?'semaines':'semaine')+'</span></div><div><b>'+(r.hard==null?'—':r.hard+' %')+'</b> <span>séries « Dur »</span></div></dl>'
   +listBlock('Points forts',r.strengths)+listBlock('À améliorer',r.improve)+listBlock('Ce qui change au cycle suivant',r.changes||[])
@@ -446,7 +484,7 @@ function nextForm({answers={},weeks=6,methods={},recommendation=null}={}){
 function proposal({cycle,userExercises=[],methods={}}={}){
  return '<section class="v2-progress v2-review"><button type="button" class="v2-link v2-back" data-action="v2-review-next">'+icon('left','v2-ic v2-ic--sm')+'Modifier</button><p class="v2-next-kicker v2-kicker--light">Proposé · pas encore actif</p><h1 class="v2-hello">'+esc(methods[cycle.method]?.name||'Nouveau cycle')+'</h1>'
   +'<p class="v2-muted">'+cycle.weeks+' semaines · '+plural(cycle.sessions_per_week,'séance','séances')+' par semaine · suite de '+plural(cycle.sessions.length,'séance','séances')+' en boucle.</p>'
-  +cycle.sessions.map(s=>'<section class="v2-card v2-prog-session"><h2>'+esc(s.code+' · '+s.title)+'</h2><ol class="v2-prog-list">'+s.exercises.map(e=>'<li><div class="v2-prog-name"><b>'+esc(nameOf(e.exercise_key,userExercises))+'</b><small>'+e.sets+' × '+reps(e.reps_min,e.reps_max)+unit(e.exercise_key)+' · repos '+restText(e.rest_seconds)+'</small></div></li>').join('')+'</ol></section>').join('')
+  +cycle.sessions.map(s=>'<section class="v2-card v2-prog-session"><h2>'+esc(s.code+' · '+s.title)+'</h2><ol class="v2-prog-list">'+s.exercises.map(e=>'<li><div class="v2-prog-name"><b>'+esc(nameOf(e.exercise_key,userExercises))+'</b><small>'+esc(planText(e,userExercises))+(kindOf(e.exercise_key,userExercises)==='cardio'?'':' · repos '+restText(e.rest_seconds))+'</small></div></li>').join('')+'</ol></section>').join('')
   +'<button type="button" class="v2-btn v2-btn--big" data-action="v2-proposal-accept">Valider et démarrer ce cycle</button><button type="button" class="v2-btn v2-btn--ghost" data-action="v2-review-close">Plus tard</button><p class="v2-muted">Ton cycle actuel reste actif tant que tu n’as pas validé. Ton historique est conservé.</p></section>';
 }
 
@@ -515,7 +553,7 @@ function pickerResults({query='',results=[]}={}){
 function picker({query='',results=[],creating=false}={}){
  let html='<div class="v2-picker"><label class="v2-search">'+icon('search','v2-ic v2-ic--sm')+'<input type="search" data-v2-search placeholder="Chercher un exercice" value="'+esc(query)+'" aria-label="Chercher un exercice" autocomplete="off"></label><div class="v2-results" aria-live="polite">'
   +pickerResults({query,results})+'</div>';
- html+=creating?'<form class="v2-create" data-v2-create><label class="v2-field-label">Nom<input name="name" required maxlength="100" value="'+esc(query)+'"></label><label class="v2-field-label">Muscle principal<select name="muscle">'+['Pectoraux','Dos','Jambes','Épaules','Bras','Abdominaux'].map(m=>'<option>'+m+'</option>').join('')+'</select></label><label class="v2-field-label">Mouvement<select name="pattern"><option value="push">Pousser</option><option value="pull">Tirer</option><option value="legs">Jambes</option><option value="iso">Isolation</option></select></label><button type="submit" class="v2-btn">Créer mon exercice</button></form>'
+ html+=creating?'<form class="v2-create" data-v2-create><label class="v2-field-label">Nom<input name="name" required maxlength="100" value="'+esc(query)+'"></label><label class="v2-field-label">Muscle principal<select name="muscle">'+['Pectoraux','Dos','Jambes','Épaules','Bras','Abdominaux','Cardio'].map(m=>'<option>'+m+'</option>').join('')+'</select></label><label class="v2-field-label">Mouvement<select name="pattern"><option value="push">Pousser</option><option value="pull">Tirer</option><option value="legs">Jambes</option><option value="iso">Isolation</option></select></label><button type="submit" class="v2-btn">Créer mon exercice</button></form>'
   :'<button type="button" class="v2-link" data-action="v2-create">'+icon('plus','v2-ic v2-ic--sm')+'Créer mon exercice</button>';
  return html+'</div>';
 }
@@ -529,8 +567,8 @@ function programme({cycle,userExercises=[],picking=null,query='',results=[],crea
   if(!isOpen){html+='</section>';continue}
   html+='<ol class="v2-prog-list" id="v2-prog-'+esc(s.id)+'">';
   s.exercises.forEach((e,k)=>{
-   html+='<li><div class="v2-prog-move"><button type="button" class="v2-move" data-action="v2-move-ex" data-ce="'+esc(e.id)+'" data-dir="-1" aria-label="Monter '+esc(nameOf(e.exercise_key,userExercises))+'"'+(k===0?' disabled':'')+'>'+icon('up','v2-ic v2-ic--sm')+'</button><button type="button" class="v2-move" data-action="v2-move-ex" data-ce="'+esc(e.id)+'" data-dir="1" aria-label="Descendre '+esc(nameOf(e.exercise_key,userExercises))+'"'+(k===s.exercises.length-1?' disabled':'')+'>'+icon('down','v2-ic v2-ic--sm')+'</button></div><div class="v2-prog-name"><b>'+esc(nameOf(e.exercise_key,userExercises))+'</b><small>'+reps(e.reps_min,e.reps_max)+unit(e.exercise_key)+' · repos '+restText(e.rest_seconds)+'</small></div>'
-    +progParams(e)
+   html+='<li><div class="v2-prog-move"><button type="button" class="v2-move" data-action="v2-move-ex" data-ce="'+esc(e.id)+'" data-dir="-1" aria-label="Monter '+esc(nameOf(e.exercise_key,userExercises))+'"'+(k===0?' disabled':'')+'>'+icon('up','v2-ic v2-ic--sm')+'</button><button type="button" class="v2-move" data-action="v2-move-ex" data-ce="'+esc(e.id)+'" data-dir="1" aria-label="Descendre '+esc(nameOf(e.exercise_key,userExercises))+'"'+(k===s.exercises.length-1?' disabled':'')+'>'+icon('down','v2-ic v2-ic--sm')+'</button></div><div class="v2-prog-name"><b>'+esc(nameOf(e.exercise_key,userExercises))+'</b><small>'+esc(planText(e,userExercises))+(kindOf(e.exercise_key,userExercises)==='cardio'?'':' · repos '+restText(e.rest_seconds))+'</small></div>'
+    +progParams(e,userExercises)
     +'<div class="v2-prog-actions"><button type="button" class="v2-link" data-action="v2-edit-ex" data-ce="'+esc(e.id)+'">Changer</button><button type="button" class="v2-link v2-link--muted" data-action="v2-remove-ex" data-ce="'+esc(e.id)+'">Retirer</button></div></li>';
   });
   html+='</ol><button type="button" class="v2-btn v2-btn--ghost" data-action="v2-add-ex" data-session="'+esc(s.id)+'">'+icon('plus')+'Ajouter un exercice</button></section>';
@@ -550,5 +588,5 @@ function programme({cycle,userExercises=[],picking=null,query='',results=[],crea
  return html+'</section>';
 }
 
-return {MOTIVATION,motivation,upgradeCard,whyCard,guideCard,recapSheet,skipSheet,pickerResults,cardioLogs,remindersCard,reviewCard,review,nextForm,proposal,cardioSheet,programme,home,chooser,session,machineSheet,moreSheet,idlePrompt,summary,progress,picker,clock,esc,recapCard,programIntro,howtoSheet};
+return {MOTIVATION,motivation,upgradeCard,whyCard,guideCard,recapSheet,skipSheet,pickerResults,cardioLogs,remindersCard,reviewCard,review,nextForm,proposal,cardioSheet,programme,home,chooser,session,machineSheet,moreSheet,idlePrompt,summary,progress,picker,clock,holdText,esc,recapCard,programIntro,howtoSheet};
 });

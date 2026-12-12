@@ -63,7 +63,7 @@ const stamp=r=>Date.parse(r.created_at||r.updated_at||0)||0;
 // puis par position et numéro de série. Sans séance connue : date de la série.
 function lastPerformance(setLogs,workouts){
  const out={},at={},when=new Map((workouts||[]).map(w=>[w.id,Date.parse(w.started_at||w.ended_at)]));
- for(const r of setLogs||[]){if(!r.completed)continue;const base=when.get(r.workout_id);const t=base!=null&&Number.isFinite(base)?base+(Number(r.position)||0)*1e4+(Number(r.set_number)||0):stamp(r);if(at[r.exercise_key]!=null&&at[r.exercise_key]>t)continue;at[r.exercise_key]=t;out[r.exercise_key]={weight:r.weight==null?null:Number(r.weight),reps:r.reps==null?null:Number(r.reps)}}
+ for(const r of setLogs||[]){if(!r.completed)continue;const base=when.get(r.workout_id);const t=base!=null&&Number.isFinite(base)?base+(Number(r.position)||0)*1e4+(Number(r.set_number)||0):stamp(r);if(at[r.exercise_key]!=null&&at[r.exercise_key]>t)continue;at[r.exercise_key]=t;out[r.exercise_key]={weight:r.weight==null?null:Number(r.weight),reps:r.reps==null?null:Number(r.reps),...(r.distance_km!=null?{distance_km:Number(r.distance_km)}:{})}}
  return out;
 }
 
@@ -217,7 +217,7 @@ async function loadCycle(api,userId){
  const [cy]=await api.select('cycles?user_id=eq.'+uid+'&status=eq.active&select=*&limit=1');
  const [workouts,logs,userExercises,cardioLogs]=await Promise.all([
   api.select('workouts?user_id=eq.'+uid+'&status=in.(completed,skipped)&select=id,cycle_id,cycle_session_id,status,skip_reason,started_at,ended_at,duration_seconds,revision,legacy_week,cycle_sessions(title)&order=ended_at.desc&limit=500'),
-  selectAll(api,'workout_set_logs?user_id=eq.'+uid+'&select=exercise_key,workout_exercise_id,set_number,weight,reps,rir,completed,created_at,workout_exercises(workout_id,position,substituted_from_key,rpe)&order=created_at.desc,id',10),
+  selectAll(api,'workout_set_logs?user_id=eq.'+uid+'&select=exercise_key,workout_exercise_id,set_number,weight,reps,distance_km,rir,completed,created_at,workout_exercises(workout_id,position,substituted_from_key,rpe)&order=created_at.desc,id',10),
   api.select('user_exercises?user_id=eq.'+uid+'&select=key,name,pattern,muscle,equipment'),
   api.select('cardio_logs?user_id=eq.'+uid+'&select=id,workout_id,cycle_id,done_on,type,minutes&order=done_on.desc&limit=1000')]);
  // Champs de l'exercice de séance aplatis sur chaque série : l'historique se lit sans jointure.
