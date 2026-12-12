@@ -400,7 +400,7 @@ let wakeLock=null,audioCtx=null,lastBeep=null;
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null})}else if(!on&&wakeLock){const l=wakeLock;wakeLock=null;await l.release()}}catch{wakeLock=null}}
 const soundOn=()=>{try{return localStorage.getItem('nolsprog-sound')!=='off'}catch{return true}};
 function audio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;audioCtx=audioCtx||new AC();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}catch{return null}}
-function beep(freq=880,dur=.12){if(!soundOn())return;const c=audio();if(!c)return;try{const o=c.createOscillator(),g=c.createGain(),t0=c.currentTime;o.frequency.value=freq;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.35,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+.03)}catch{}}
+function beep(freq=880,dur=.12){if(!soundOn())return;const c=audio();if(!c)return;try{const o=c.createOscillator(),g=c.createGain(),t0=c.currentTime;o.frequency.value=freq;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.5,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+.03)}catch{}}
 // Image de la séance (format story 1080 × 1920) dessinée depuis l'écran de fin : partage du téléphone, sinon téléchargement.
 async function shareSummary(){
  const sec=root.querySelector('.v2-summary');if(!sec)return;
@@ -429,8 +429,8 @@ setInterval(()=>{
  if(!V2?.inSession()||S.tab!=='today'||A.view!=='app')return;
  const t=V2.tick(),chrono=root.querySelector('.v2-chrono span'),rest=root.querySelector('.v2-rest .v2-rest-time');
  if(t.done){try{navigator.vibrate?.(200)}catch{}beep(1320,.4);lastBeep=null;render();return}
- if(t.rest!=null&&t.rest<=3&&t.rest>=1&&t.rest!==lastBeep){lastBeep=t.rest;beep(880,.12)}
- if(t.hold!=null&&t.hold<=3&&t.hold>=1&&t.hold!==lastBeep){lastBeep=t.hold;beep(880,.12)}
+ if(t.rest!=null&&t.rest<=8&&t.rest>=1&&t.rest!==lastBeep){lastBeep=t.rest;beep(880,.12)}
+ if(t.hold!=null&&t.hold<=8&&t.hold>=1&&t.hold!==lastBeep){lastBeep=t.hold;beep(880,.12)}
  {const re=root.querySelector('.v2-rest');if(re&&t.total&&t.rest!=null)re.style.setProperty('--p',Math.max(0,Math.min(1,t.rest/t.total)).toFixed(3))}
  if(t.idle&&!root.querySelector('[aria-label="Tu étais en pause ?"]')){render();return}
  if(t.rest&&!rest){render();return}
