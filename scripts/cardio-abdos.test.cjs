@@ -101,6 +101,10 @@ const legacy=[{day:'Lundi',title:'Cardio + abdos',ex:[{name:'Tapis de course',se
  // Arrêter pendant le 3-2-1 annule sans valider.
  await c.handle('v2-hold-start',{ex:lat.id,set:'2'});t+=1e3;await c.handle('v2-hold-stop',{ex:lat.id,set:'2'});
  assert.equal(ex('gainage-lateral').sets[1].completed,false);assert.equal(c.tick().hold,null);
+ // Chrono lancé puis autre exercice : rappel « chrono en cours » qui y ramène (et plus de redessin en boucle).
+ await c.handle('v2-rest-skip');await c.handle('v2-hold-start',{ex:lat.id,set:'2'});t+=5e3;await c.handle('v2-next');
+ assert.match(c.todayHTML(),/v2-hold-away[^>]*data-ex="[^"]+"/);assert.match(c.todayHTML(),/class="v2-hold" role="timer"/);
+ await c.handle('v2-hold-go',{ex:lat.id});assert.match(c.todayHTML(),/Tenue 2/);await c.handle('v2-hold-stop',{ex:lat.id,set:'2'});await c.handle('v2-next');
  // Crunch : répétitions seules.
  const cr=ex('crunch');c.input({ex:cr.id,set:1,field:'reps',value:'15'});await c.handle('v2-set',{ex:cr.id,set:'1'});
  assert.equal(ex('crunch').sets[0].completed,true);assert.equal(ex('crunch').sets[0].weight,null);

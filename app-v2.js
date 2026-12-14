@@ -621,6 +621,7 @@ function create(ctx){
    case 'v2-rest-plus':if(S.rest?.frozen!=null)S.rest.frozen+=30;else if(S.rest){S.rest.end=Math.max(S.rest.end,now())+30e3;S.rest.total=(S.rest.total||0)+30}saveUi();break;
    case 'v2-rest-skip':S.rest=null;saveUi();break;
    case 'v2-next':S.index=Math.min(S.index+1,list().length-1);touch();break;
+   case 'v2-hold-go':{const i=list().findIndex(x=>x.id===d.ex);if(i>=0)S.index=i;touch();break}
    case 'v2-prev':S.index=Math.max(0,S.index-1);touch();break;
    case 'v2-machine':S.sheet={type:'machine',ex:d.ex};break;
    case 'v2-guide-next':{const g=guideStep();if(g===1)S.guide=2;else if(g===2)S.guide=3;else endGuide();break}
