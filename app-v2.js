@@ -368,7 +368,7 @@ function create(ctx){
  function warmOwn(w,ex){return S.warm&&S.warm.wid===w.id&&S.warm.ex===ex?S.warm:null}
  function warmView(w,e,ref){
   const prop=C.warmup(ref)||[{weight:null,reps:8},{weight:null,reps:4}],own=warmOwn(w,e.id);
-  return {ex:e.id,ref:C.warmup(ref)?Number(ref):null,sets:prop.map((x,i)=>{const o=own?.sets?.[i]||{};return {weight:o.weight!==undefined?o.weight:x.weight,reps:o.reps!==undefined?o.reps:x.reps,done:Boolean(o.done)}})};
+  return {ex:e.id,open:Boolean(S.warmOpen),ref:C.warmup(ref)?Number(ref):null,sets:prop.map((x,i)=>{const o=own?.sets?.[i]||{};return {weight:o.weight!==undefined?o.weight:x.weight,reps:o.reps!==undefined?o.reps:x.reps,done:Boolean(o.done)}})};
  }
  function warmSet(ex,i,patch){
   const w=current();if(!w||!w.exercises.some(e=>e.id===ex)||!(i>=0&&i<2))return false;
@@ -612,6 +612,7 @@ function create(ctx){
      else if(rir===0&&s.reps<(e.plan.reps_min||0))S.tip={ex:e.id,set:next.set_number,kind:'down',weight:Math.max(0,Number((s.weight-H.increment(s.weight)).toFixed(2)))};
     }
     S.rate=null;if(S.rest)S.rest.rate=null;if(S.guide===3)endGuide();saveUi();break}
+   case 'v2-warm-toggle':S.warmOpen=!S.warmOpen;touch();break;
    case 'v2-warm-done':{const w=current(),e=w?.exercises.find(x=>x.id===d.ex),i=Number(d.i);if(!e)break;const own=warmOwn(w,e.id);warmSet(e.id,i,{done:!own?.sets?.[i]?.done});touch();break}
    case 'v2-pause':holdFreeze();if(S.rest){const l=restLeft();S.rest=l?{frozen:l}:null}S.store.pause();saveUi();touch();scheduleFlush();break;
    case 'v2-resume':holdThaw();if(S.rest?.frozen!=null)S.rest={end:now()+S.rest.frozen*1000};S.store.resume();touch();scheduleFlush();break;
