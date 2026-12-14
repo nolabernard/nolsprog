@@ -188,7 +188,10 @@ function measureOf(key,userExercises=[]){
  if(u&&(u.muscle==='Cardio'||u.pattern==='cardio'||CARDIO_NAME.test(normalize(u.name))))return 'cardio';
  return 'load';
 }
+// Haltères : charge par paires de 2 kg ; autres charges au demi-kilo près.
+function isDumbbell(key,userExercises=[]){const e=byKey(key)||(userExercises||[]).find(x=>x&&x.key===key);return /\bhalteres?\b/.test(normalize((key||'')+' '+(e?.name||'')).replace(/-/g,' '))}
+function loadStep(key,userExercises=[]){return isDumbbell(key,userExercises)?2:0.5}
 // Exercice tenu de chaque côté (gainage latéral) : 2, sinon 1.
 function sidesOf(key){return byKey(key)?.sides===2?2:1}
-return {CATALOGUE,ZONES,GEAR,normalize,byKey,search,resolveName,alternatives,available,measureOf,sidesOf};
+return {CATALOGUE,ZONES,GEAR,normalize,byKey,search,resolveName,alternatives,available,measureOf,sidesOf,isDumbbell,loadStep};
 });

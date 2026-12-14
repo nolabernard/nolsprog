@@ -98,9 +98,9 @@ function introWeek(cycle,workouts){
 }
 const deloadSets=n=>Math.max(1,Math.round((Number(n)||1)*0.6));
 // Échauffement du premier exercice de base : 2 séries de montée à partir de la charge de travail (arrondi au palier).
-function warmup(weight){
+function warmup(weight,dumbbell=false){
  const w=Number(weight);if(!Number.isFinite(w)||w<20)return null;
- const step=w>=60?2.5:1,r=x=>Math.max(step,Math.round(x/step)*step);
+ const step=dumbbell?2:w>=60?2.5:1,r=x=>Math.max(step,Math.round(x/step)*step);
  return [{weight:r(w*0.5),reps:8},{weight:r(w*0.75),reps:4}];
 }
 function cycleProgress(cycle,workouts){
