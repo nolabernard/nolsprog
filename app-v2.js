@@ -367,8 +367,8 @@ function create(ctx){
  // modifiables ; une valeur saisie remplace la proposition, qui suit sinon la charge de travail. Gardées pour la séance en cours.
  function warmOwn(w,ex){return S.warm&&S.warm.wid===w.id&&S.warm.ex===ex?S.warm:null}
  function warmView(w,e,ref){
-  const prop=C.warmup(ref)||[{weight:null,reps:8},{weight:null,reps:4}],own=warmOwn(w,e.id);
-  return {ex:e.id,open:Boolean(S.warmOpen),ref:C.warmup(ref)?Number(ref):null,sets:prop.map((x,i)=>{const o=own?.sets?.[i]||{};return {weight:o.weight!==undefined?o.weight:x.weight,reps:o.reps!==undefined?o.reps:x.reps,done:Boolean(o.done)}})};
+  const db=Boolean(Cat.isDumbbell?.(e.exercise_key,S.userExercises)),prop=C.warmup(ref,db)||[{weight:null,reps:8},{weight:null,reps:4}],own=warmOwn(w,e.id);
+  return {ex:e.id,open:Boolean(S.warmOpen),ref:C.warmup(ref,db)?Number(ref):null,sets:prop.map((x,i)=>{const o=own?.sets?.[i]||{};return {weight:o.weight!==undefined?o.weight:x.weight,reps:o.reps!==undefined?o.reps:x.reps,done:Boolean(o.done)}})};
  }
  function warmSet(ex,i,patch){
   const w=current();if(!w||!w.exercises.some(e=>e.id===ex)||!(i>=0&&i<2))return false;
@@ -586,7 +586,7 @@ function create(ctx){
    case 'v2-rest-min':if(S.rest)S.rest.min=true;saveUi();break;
    case 'v2-rest-max':if(S.rest)S.rest.min=false;saveUi();break;
    case 'v2-step':{
-    // − / + : charge par 2,5 kg (0 à 500), répétitions par 1 (1 à 100), secondes par 5. Les séries suivantes non validées suivent.
+    // − / + : charge par 2 kg (haltères) ou 0,5 kg (0 à 500), répétitions par 1 (1 à 100), secondes par 5. Les séries suivantes non validées suivent.
     const e=w?.exercises.find(x=>x.id===d.ex),s=e?.sets.find(x=>x.set_number===Number(d.set));if(!s||s.completed)return;
     const f=d.f==='reps'?'reps':'weight',dl=Number(d.d)||0,old=s[f];
     // Champ vide : on reprend la série précédente, sinon la dernière fois, sinon 0 kg / bas de la fourchette (sans sauter de cran).
@@ -608,8 +608,8 @@ function create(ctx){
     // Le conseil s'affiche dans la carte de la série suivante (pas en message éphémère) avec « Appliquer ».
     S.tip=null;
     if(next&&s.weight!=null){
-     if(rir>=3)S.tip={ex:e.id,set:next.set_number,kind:'up',weight:Number((s.weight+H.increment(s.weight)).toFixed(2))};
-     else if(rir===0&&s.reps<(e.plan.reps_min||0))S.tip={ex:e.id,set:next.set_number,kind:'down',weight:Math.max(0,Number((s.weight-H.increment(s.weight)).toFixed(2)))};
+     if(rir>=3)S.tip={ex:e.id,set:next.set_number,kind:'up',weight:Number((s.weight+H.increment(s.weight,e.exercise_key)).toFixed(2))};
+     else if(rir===0&&s.reps<(e.plan.reps_min||0))S.tip={ex:e.id,set:next.set_number,kind:'down',weight:Math.max(0,Number((s.weight-H.increment(s.weight,e.exercise_key)).toFixed(2)))};
     }
     S.rate=null;if(S.rest)S.rest.rate=null;if(S.guide===3)endGuide();saveUi();break}
    case 'v2-warm-toggle':S.warmOpen=!S.warmOpen;touch();break;

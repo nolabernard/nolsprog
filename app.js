@@ -399,7 +399,11 @@ function v2Main(){
 let wakeLock=null,audioCtx=null,lastBeep=null;
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null})}else if(!on&&wakeLock){const l=wakeLock;wakeLock=null;await l.release()}}catch{wakeLock=null}}
 const soundOn=()=>{try{return localStorage.getItem('nolsprog-sound')!=='off'}catch{return true}};
-function audio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;audioCtx=audioCtx||new AC();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}catch{return null}}
+function audio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;audioCtx=audioCtx||new AC();if(audioCtx.state!=='running')audioCtx.resume?.().catch?.(()=>{});return audioCtx}catch{return null}}
+// iPhone : le son du site n'est autorisé qu'après un geste. Au premier toucher (et après une interruption : appel, verrouillage),
+// on crée ou relance le son et on joue un son muet, pour que les bips du chrono passent ensuite sans geste.
+function unlockAudio(){if(!soundOn())return;const c=audio();if(!c||c.state==='running'&&unlockAudio.done)return;try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0);unlockAudio.done=true}catch{}}
+for(const ev of ['touchend','pointerdown','keydown'])document.addEventListener(ev,unlockAudio,{passive:true,capture:true});
 function beep(freq=880,dur=.12){if(!soundOn())return;const c=audio();if(!c)return;try{const o=c.createOscillator(),g=c.createGain(),t0=c.currentTime;o.frequency.value=freq;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.5,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+.03)}catch{}}
 // Image de la séance (format story 1080 × 1920) dessinée depuis l'écran de fin : partage du téléphone, sinon téléchargement.
 async function shareSummary(){

@@ -79,7 +79,7 @@ function exercise(key,setLogs,workouts){
 }
 
 // Paliers de charge : 2,5 kg dès 60 kg, 1,25 kg dès 20 kg, sinon 0,5 kg.
-const increment=w=>w>=60?2.5:w>=20?1.25:0.5;
+const increment=(w,key)=>key&&globalThis.SteroidCatalogue?.isDumbbell?.(key)?2:w>=60?2.5:w>=20?1.25:0.5;
 // Double progression : un conseil, jamais une modification. Fondé sur la dernière séance de cette clé.
 function advice(plan,setLogs,workouts,key){
  const last=exercise(key,setLogs,workouts).entries[0];if(!last)return null;
@@ -98,10 +98,10 @@ function advice(plan,setLogs,workouts,key){
  // Ressenti noté par série (répétitions en réserve) : il prime sur les seules répétitions.
  const rated=sets.filter(s=>s.rir!=null),easy=rated.length===sets.length&&sets.every(s=>s.rir>=3),failed=rated.some(s=>s.rir===0);
  if(top&&failed&&w>0)return {status:'hold',text:'Une série était à l’échec : garde '+fr(w)+' kg jusqu’à ce que ce soit plus facile.'};
- if(!top&&easy&&w>0&&sets.every(s=>s.reps>=(Number(plan?.reps_min)||0))){const next=Number((w+increment(w)).toFixed(2));return {status:'increase',weight:next,text:'Toutes tes séries étaient faciles à '+fr(w)+' kg : tente '+fr(next)+' kg.'}}
+ if(!top&&easy&&w>0&&sets.every(s=>s.reps>=(Number(plan?.reps_min)||0))){const next=Number((w+increment(w,key)).toFixed(2));return {status:'increase',weight:next,text:'Toutes tes séries étaient faciles à '+fr(w)+' kg : tente '+fr(next)+' kg.'}}
  if(!top)return {status:'reps',text:'Dernière fois : '+fr(w)+' kg. Objectif : '+max+' répétitions sur chaque série.'};
  if(last.rpe===10)return {status:'hold',text:'Haut de fourchette mais à l’échec : garde '+fr(w)+' kg jusqu’à ce que ce soit plus facile.'};
- const next=Number((w+increment(w)).toFixed(2));
+ const next=Number((w+increment(w,key)).toFixed(2));
  return {status:'increase',weight:next,text:max+' répétitions partout à '+fr(w)+' kg : tente '+fr(next)+' kg si la technique reste propre.'};
 }
 
