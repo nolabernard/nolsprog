@@ -11,6 +11,8 @@ const legacy=[{day:'Lundi',title:'Push',ex:[{name:'Développé couché barre',se
  let c=V2.create(ctx);await c.init();
  await c.handle('v2-start',{session:c.state().cycle.sessions[0].id});
  const e=()=>c.state().store.current().exercises[0];
+ // Replié par défaut ; « Modifier » ouvre la saisie.
+ assert.match(c.todayHTML(),/v2-warm is-compact/);await c.handle('v2-warm-toggle');
  // Sans charge de travail : lignes vides à remplir, 8 puis 4 répétitions.
  let h=c.todayHTML();assert.match(h,/Indique ta charge de travail/);assert.match(h,/data-v2-warm="reps"[^>]*data-i="0"[^>]*value="8"/);
  // Charge de travail 100 kg : 50 kg × 8 puis 75 kg × 4.
@@ -25,7 +27,7 @@ const legacy=[{day:'Lundi',title:'Push',ex:[{name:'Développé couché barre',se
  // Fait / pas fait.
  await c.handle('v2-warm-done',{ex:e().id,i:'0'});assert.match(c.todayHTML(),/v2-warm-row is-done/);
  // Gardé au rechargement de l'app.
- c=V2.create(ctx);await c.init();h=c.todayHTML();assert.match(h,/data-v2-warm="weight"[^>]*data-i="1"[^>]*value="80"/);assert.match(h,/v2-warm-row is-done/);
+ c=V2.create(ctx);await c.init();await c.handle('v2-warm-toggle');h=c.todayHTML();assert.match(h,/data-v2-warm="weight"[^>]*data-i="1"[^>]*value="80"/);assert.match(h,/v2-warm-row is-done/);
  // Non compté : aucune série en plus dans la séance.
  assert.equal(e().sets.length,2);assert(e().sets.every(s=>!s.completed));
  // Disparaît dès la première série de travail validée.
