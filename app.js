@@ -396,6 +396,10 @@ function v2Main(){
  return S.tab==='today'?V2.todayHTML():S.tab==='stats'?V2.statsHTML():S.tab==='edit'?(S.programIntro?globalThis.SteroidUI.programIntro({cycle:V2.state().cycle,methods:eng().methods}):'')+V2.programmeHTML():null;
 }
 // Séance : écran allumé (Wake Lock, iPhone récents et Android), bips de fin de repos (Web Audio, coupables dans Options).
+// iPhone : le clavier ne réduit pas la page, il la recouvre. On suit la partie visible de l'écran (visualViewport)
+// pour que les menus du bas restent au-dessus du clavier (ex. « Ajouter un exercice » : résultats visibles en tapant).
+{const vv=window.visualViewport;const sync=()=>{if(!vv)return;const r=document.documentElement.style;r.setProperty('--vv-h',Math.round(vv.height)+'px');r.setProperty('--vv-top',Math.round(vv.offsetTop)+'px')};
+ if(vv){vv.addEventListener('resize',sync);vv.addEventListener('scroll',sync);sync()}}
 let wakeLock=null,audioCtx=null,lastBeep=null,tickForced='';
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener?.('release',()=>{wakeLock=null})}else if(!on&&wakeLock){const l=wakeLock;wakeLock=null;await l.release()}}catch{wakeLock=null}}
 const soundOn=()=>{try{return localStorage.getItem('nolsprog-sound')!=='off'}catch{return true}};
