@@ -786,7 +786,13 @@ function create(ctx){
   const raw=String(value??'').trim().replace(',','.');let v=raw===''?null:Number(raw);
   const ok=v==null||(field==='weight'?Number.isFinite(v)&&v>=0&&v<=500:field==='distance_km'?Number.isFinite(v)&&v>=0&&v<=300:Number.isInteger(v)&&v>=1&&v<=(cardio?300:100));
   if(!ok){v=null;if(!/[.,]$/.test(String(value)))notice(field==='weight'?'Charge : un nombre entre 0 et 500 kg (ex. 62,5).':field==='distance_km'?'Distance : un nombre entre 0 et 300 km (ex. 3,5).':cardio?'Durée : un nombre entier de minutes entre 1 et 300.':'Répétitions : un nombre entier entre 1 et 100.',true)}
-  try{S.store.logSet(ex,Number(set),{[field]:v});touch();scheduleFlush()}catch{}
+  try{
+   // Charge ou répétitions saisies à la main : les séries suivantes pas encore faites suivent, comme avec − / +,
+   // sauf celles déjà changées (valeur différente de l'ancienne).
+   const e=current().exercises.find(x=>x.id===ex),me=e?.sets.find(x=>x.set_number===Number(set)),old=me?.[field];
+   S.store.logSet(ex,Number(set),{[field]:v});
+   if(ok&&v!=null&&e&&me&&!me.completed&&(field==='weight'||field==='reps'))for(const x of e.sets)if(x.set_number>me.set_number&&!x.completed&&(x[field]==null||x[field]===old))S.store.logSet(ex,x.set_number,{[field]:v});
+   touch();scheduleFlush()}catch{}
  }
  function change({kind,value,ce}){
   if(kind==='body-rem-time'){const [h,m]=String(value).split(':').map(Number);remRun(()=>Rem.photo({hour:h,minute:m}));return}
