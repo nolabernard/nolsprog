@@ -1031,3 +1031,10 @@ html.theme-dark .v2-hold.is-lead small,html.theme-dark .v2-hold-time{color:var(-
 .v2-one .v2-steppers{min-height:clamp(150px,21vh,210px)}
 @media (max-width:359px){.v2-warm-label{display:none}}
 .v2-one .v2-card-set{min-height:min-content!important}
+/* Chrono en cours sur un autre exercice (14/12/2026) */
+.v2-hold-away{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;border:0;border-radius:16px;background:#0B4D3B;color:#fff;font-size:15px;font-weight:700;text-align:left}
+.v2-hold-away .v2-hold{display:inline-flex!important;align-items:center;gap:6px;margin:0;padding:0;background:none;min-height:0}
+.v2-hold-away .v2-hold-time{font-size:17px;font-variant-numeric:tabular-nums;color:#fff!important}
+.v2-hold-away-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;opacity:.9}
+.v2-hold-away .v2-rest-open{font-size:13px;opacity:.85}
+.v2-hold-away .v2-hold{flex-direction:row!important;width:auto!important}
