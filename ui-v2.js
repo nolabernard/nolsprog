@@ -372,7 +372,12 @@ function cardioBlock(weeks){
  if(!weeks?.length)return '';
  const total=weeks.reduce((n,w)=>n+w.minutes,0),max=Math.max(1,...weeks.map(w=>w.minutes));
  if(!total)return ''; // rien à montrer tant qu'aucun cardio n'est noté
- return '<section class="v2-card"><h2 class="v2-card-title">Cardio</h2><p class="v2-muted">'+total+' min sur '+weeks.length+' semaines</p><ul class="v2-bars">'+weeks.map(w=>{const [y,m,d]=w.week.split('-').map(Number);return '<li><span>'+d+' '+MON[m-1]+'</span><i style="--v:'+(w.minutes/max).toFixed(3)+'"></i><b>'+w.minutes+' min</b></li>'}).join('')+'</ul></section>';
+ // Même graphique que le volume : une colonne par semaine (lundi), minutes au-dessus, cette semaine en couleur.
+ const label=(w,i)=>{const [,m,d]=w.week.split('-').map(Number);return d+(i===0||d<=7?' '+MON[m-1]:'')};
+ const cur=weeks.at(-1);
+ return '<section class="v2-card v2-volume"><h2 class="v2-card-title">Cardio</h2>'
+  +'<div class="v2-bars" role="img" aria-label="Cardio des '+weeks.length+' dernières semaines, cette semaine '+cur.minutes+' minutes">'+weeks.map((w,i)=>'<div><b class="v2-bar-val">'+(w.minutes?w.minutes:'')+'</b><span class="'+(i===weeks.length-1?'is-now':'')+'" style="height:'+Math.max(4,Math.round(w.minutes/max*96))+'px"></span><small>'+esc(label(w,i))+'</small></div>').join('')+'</div>'
+  +'<p class="v2-muted">En minutes · '+total+' min sur '+weeks.length+' semaines · cette semaine : '+cur.minutes+' min</p></section>';
 }
 const WD=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
 function dayText(iso){const d=new Date(iso);return Number.isNaN(d.getTime())?'':WD[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]}
